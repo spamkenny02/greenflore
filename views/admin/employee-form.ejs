@@ -1,0 +1,227 @@
+<%- include('../partials/head') %>
+
+<header class="page-head">
+  <div>
+    <p class="eyebrow">Administration · collaborateurs</p>
+    <h1><%= mode === 'new' ? 'Nouveau collaborateur' : employee.name %></h1>
+    <p class="page-sub">Identité, permis, fonction, responsable et droits d'intervention.</p>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn--ghost" href="/admin#equipe">Retour</a>
+  </div>
+</header>
+
+<form method="post" action="<%= action %>" class="panel form">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+  <section class="form-section">
+    <div class="form-section__head">
+      <h2>Identité</h2>
+      <p>Nom, prénom, couleur et disponibilité.</p>
+    </div>
+    <div class="form-grid">
+      <label class="field">
+        <span class="field__label">Prénom <span class="req">*</span></span>
+        <input type="text" name="first_name" value="<%= values.firstName %>" maxlength="80" required autofocus>
+        <% if (errors.firstName) { %><span class="field__error"><%= errors.firstName %></span><% } %>
+      </label>
+
+      <label class="field">
+        <span class="field__label">Nom <span class="req">*</span></span>
+        <input type="text" name="last_name" value="<%= values.lastName %>" maxlength="80" required>
+        <% if (errors.lastName) { %><span class="field__error"><%= errors.lastName %></span><% } %>
+      </label>
+
+      <label class="field">
+        <span class="field__label">Couleur</span>
+        <select name="tone">
+          <% for (const tone of employeeTones) { %>
+            <option value="<%= tone.value %>" <%= values.tone === String(tone.value) ? 'selected' : '' %>><%= tone.label %></option>
+          <% } %>
+        </select>
+        <span class="field__hint">Couleur des cartes de ce collaborateur dans l'agenda.</span>
+        <% if (errors.tone) { %><span class="field__error"><%= errors.tone %></span><% } %>
+      </label>
+
+      <label class="field checkbox">
+        <input type="checkbox" name="active" <%= values.active ? 'checked' : '' %>>
+        <span>
+          <strong>Collaborateur actif</strong>
+          <small>Les inactifs ne sont plus proposés dans les formulaires.</small>
+        </span>
+      </label>
+    </div>
+  </section>
+
+  <section class="form-section">
+    <div class="form-section__head">
+      <h2>Fonction & responsable</h2>
+      <p>Hiérarchie de l'équipe.</p>
+    </div>
+    <div class="form-grid">
+      <label class="field">
+        <span class="field__label">Fonction</span>
+        <select name="function">
+          <% for (const [key, label] of Object.entries(employeeFunctionMeta)) { %>
+            <option value="<%= key %>" <%= values.function === key ? 'selected' : '' %>><%= label %></option>
+          <% } %>
+        </select>
+        <% if (errors.function) { %><span class="field__error"><%= errors.function %></span><% } %>
+      </label>
+
+      <label class="field">
+        <span class="field__label">Préciser « Autres »</span>
+        <input type="text" name="function_other" value="<%= values.functionOther %>" maxlength="80" placeholder="Si fonction = Autres">
+        <% if (errors.functionOther) { %><span class="field__error"><%= errors.functionOther %></span><% } %>
+      </label>
+
+      <label class="field field--span2">
+        <span class="field__label">Responsable</span>
+        <select name="manager_id">
+          <option value="">Aucun responsable</option>
+          <% for (const manager of managers) { %>
+            <option value="<%= manager.id %>" <%= values.managerId === String(manager.id) ? 'selected' : '' %>>
+              <%= manager.name %><%= manager.function === 'autre' && manager.function_other ? ' (' + manager.function_other + ')' : '' %>
+            </option>
+          <% } %>
+        </select>
+        <% if (errors.managerId) { %><span class="field__error"><%= errors.managerId %></span><% } %>
+      </label>
+
+      <label class="field field--span2">
+        <span class="field__label">Compte de connexion</span>
+        <select name="user_id">
+          <option value="">Aucun compte</option>
+          <% for (const user of users) { %>
+            <option value="<%= user.id %>" <%= values.userId === String(user.id) ? 'selected' : '' %>><%= user.username %> · <%= user.role %></option>
+          <% } %>
+        </select>
+        <span class="field__hint">Relie ce collaborateur à un compte pour appliquer ses droits (responsable ou lui-même sur le planning).</span>
+        <% if (errors.userId) { %><span class="field__error"><%= errors.userId %></span><% } %>
+      </label>
+    </div>
+  </section>
+
+  <section class="form-section">
+    <div class="form-section__head">
+      <h2>Permis de conduire</h2>
+      <p>Catégories et numéro.</p>
+    </div>
+
+    <div class="work-types">
+      <% for (const category of licenseCategories) { %>
+        <label class="checkbox-line">
+          <input type="checkbox" name="license_categories" value="<%= category %>" <%= values.licenseCategories.includes(category) ? 'checked' : '' %>>
+          <%= category %>
+        </label>
+      <% } %>
+    </div>
+
+    <div class="form-grid">
+      <label class="field">
+        <span class="field__label">Numéro de permis</span>
+        <input type="text" name="license_number" value="<%= values.licenseNumber %>" maxlength="40">
+        <% if (errors.licenseNumber) { %><span class="field__error"><%= errors.licenseNumber %></span><% } %>
+      </label>
+
+      <label class="field checkbox">
+        <input type="checkbox" name="can_drive" <%= values.canDrive ? 'checked' : '' %>>
+        <span>
+          <strong>Autorisé à conduire un véhicule</strong>
+          <small>Nécessite au moins une catégorie de permis.</small>
+        </span>
+      </label>
+
+      <label class="field">
+        <span class="field__label">E-mail professionnel</span>
+        <input type="email" name="email_pro" value="<%= values.emailPro %>" maxlength="190" placeholder="prenom@greenflore.fr">
+        <% if (errors.emailPro) { %><span class="field__error"><%= errors.emailPro %></span><% } %>
+      </label>
+
+      <label class="field">
+        <span class="field__label">E-mail personnel</span>
+        <input type="email" name="email_personal" value="<%= values.emailPersonal %>" maxlength="190">
+        <% if (errors.emailPersonal) { %><span class="field__error"><%= errors.emailPersonal %></span><% } %>
+      </label>
+    </div>
+  </section>
+
+  <section class="form-section">
+    <div class="form-section__head">
+      <h2>Droits d'intervention</h2>
+      <p>Ce que le collaborateur peut faire sur le terrain.</p>
+    </div>
+    <div class="form-grid">
+      <label class="field checkbox">
+        <input type="checkbox" name="can_schedule" <%= values.canSchedule ? 'checked' : '' %>>
+        <span><strong>Programmer une intervention</strong><small>Créer et déplacer des rendez-vous.</small></span>
+      </label>
+
+      <label class="field checkbox">
+        <input type="checkbox" name="can_fill_report" <%= values.canFillReport ? 'checked' : '' %>>
+        <span><strong>Remplir un bon d'intervention</strong><small>Saisir le compte rendu, les heures et les photos.</small></span>
+      </label>
+
+      <label class="field checkbox">
+        <input type="checkbox" name="can_send_client_email" <%= values.canSendClientEmail ? 'checked' : '' %>>
+        <span><strong>Envoyer le bon au client</strong><small>Transmission par e-mail depuis la fiche.</small></span>
+      </label>
+    </div>
+  </section>
+
+  <div class="form-actions">
+    <a class="btn btn--ghost" href="/admin#equipe">Annuler</a>
+    <button class="btn btn--primary" type="submit"><%= mode === 'new' ? 'Créer le collaborateur' : 'Enregistrer' %></button>
+  </div>
+</form>
+
+<% if (mode === 'edit' && employee) { %>
+  <section class="panel" id="mail-employe">
+    <div class="panel__head">
+      <div>
+        <h2>Envoyer un e-mail</h2>
+        <p>Depuis la boîte configurée (<%= company.email %>).</p>
+      </div>
+    </div>
+
+    <%
+      const addresses = [
+        employee.email_pro ? { value: employee.email_pro, label: 'Professionnel' } : null,
+        employee.email_personal ? { value: employee.email_personal, label: 'Personnel' } : null,
+      ].filter(Boolean);
+    %>
+
+    <% if (addresses.length === 0) { %>
+      <p class="hint">Renseigne d'abord un e-mail professionnel ou personnel ci-dessus.</p>
+    <% } else if (!mailConfigured) { %>
+      <p class="hint">SMTP non configuré : renseigne la section « mail » de <code>config/app.yaml</code>.</p>
+    <% } else { %>
+      <form method="post" action="/admin/employees/<%= employee.id %>/mail" class="form form--nested">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <div class="form-grid">
+          <label class="field">
+            <span class="field__label">Destinataire</span>
+            <select name="to">
+              <% for (const address of addresses) { %>
+                <option value="<%= address.value %>"><%= address.label %> · <%= address.value %></option>
+              <% } %>
+            </select>
+          </label>
+          <label class="field">
+            <span class="field__label">Objet</span>
+            <input type="text" name="subject" maxlength="150" required>
+          </label>
+          <label class="field field--span2">
+            <span class="field__label">Message</span>
+            <textarea name="message" rows="5" maxlength="5000" required></textarea>
+          </label>
+        </div>
+        <div class="form-actions">
+          <button class="btn btn--primary btn--sm" type="submit">Envoyer l'e-mail</button>
+        </div>
+      </form>
+    <% } %>
+  </section>
+<% } %>
+
+<%- include('../partials/foot') %>

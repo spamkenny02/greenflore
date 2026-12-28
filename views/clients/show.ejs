@@ -1,0 +1,248 @@
+<%- include('../partials/head') %>
+
+<header class="page-head">
+  <div>
+    <p class="eyebrow">Fiche client · #<%= client.id %><%= client.reference ? ` · N° ${client.reference}` : '' %></p>
+    <h1><%= client.name %></h1>
+    <p class="page-sub">
+      <span class="badge badge--<%= kindMeta[client.kind].tone %>"><%= kindMeta[client.kind].label %></span>
+      <% if (client.display_name) { %> · Nom Greenflore : <%= client.display_name %><% } %>
+      <% if (client.city) { %> · <%= client.postal_code ? client.postal_code + ' ' : '' %><%= client.city %><% } %>
+    </p>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn--ghost" href="/clients">Tous les clients</a>
+    <% if (canEdit) { %>
+      <a class="btn btn--ghost" href="/clients/<%= client.id %>/edit">Modifier</a>
+      <a class="btn btn--primary" href="/interventions/new?client=<%= client.id %>"><span aria-hidden="true">+</span> Planifier</a>
+    <% } %>
+  </div>
+</header>
+
+<div class="detail-grid">
+  <section class="panel">
+    <div class="panel__head panel__head--tight">
+      <div><h2>Coordonnées & chantier</h2><p>Identité et lieu d'intervention.</p></div>
+    </div>
+    <dl class="detail-list">
+      <div><dt>Type</dt><dd><%= kindMeta[client.kind].label %></dd></div>
+      <div><dt>N° client</dt><dd><%= client.reference || '—' %></dd></div>
+      <div><dt>Nom du client</dt><dd><%= client.name %></dd></div>
+      <div><dt>Nom Greenflore</dt><dd><%= client.display_name || '—' %></dd></div>
+      <div><dt>Société</dt><dd><%= client.company || '—' %></dd></div>
+      <div><dt>Contact principal</dt><dd><%= client.contact_name || '—' %></dd></div>
+      <div><dt>Rôle</dt><dd><%= client.contact_role || '—' %></dd></div>
+      <div><dt>Adresse contact</dt><dd><%= client.contact_address || '—' %></dd></div>
+      <div><dt>E-mail</dt><dd><% if (client.email) { %><a class="link" href="mailto:<%= client.email %>"><%= client.email %></a><% } else { %>—<% } %></dd></div>
+      <div><dt>Téléphone</dt><dd><% if (client.phone) { %><a class="link" href="tel:<%= client.phone %>"><%= client.phone %></a><% } else { %>—<% } %></dd></div>
+      <div class="detail-list__wide"><dt>Adresse du chantier</dt><dd><%= client.address || '—' %><% if (client.postal_code || client.city) { %> · <%= client.postal_code || '' %> <%= client.city || '' %><% } %></dd></div>
+      <div><dt>Dernière mise à jour</dt><dd><%= formatDateTime(client.updated_at) %></dd></div>
+      <div><dt>Créé le</dt><dd><%= formatDateTime(client.created_at) %></dd></div>
+    </dl>
+
+    <% if (client.remarks || client.notes) { %>
+      <div class="notes-block">
+        <% if (client.remarks) { %>
+          <h3>Remarques</h3>
+          <p class="prose"><%= client.remarks %></p>
+        <% } %>
+        <% if (client.notes) { %>
+          <h3>Notes internes</h3>
+          <p class="prose"><%= client.notes %></p>
+        <% } %>
+      </div>
+    <% } %>
+  </section>
+
+  <aside class="stack">
+    <section class="panel">
+      <div class="panel__head panel__head--tight">
+        <div><h2>Contrat</h2><p>Suivi commercial du client.</p></div>
+      </div>
+      <dl class="detail-list detail-list--single">
+        <div><dt>N° de contrat</dt><dd><%= client.contract_number || '—' %></dd></div>
+        <div><dt>SAP</dt><dd><%= client.sap_status || 'Non renseigné' %></dd></div>
+        <div><dt>Visites / an</dt><dd><%= client.visits_per_year ?? '—' %></dd></div>
+        <div><dt>Temps estimé</dt><dd><%= client.estimated_minutes ? humanDuration(client.estimated_minutes) : '—' %></dd></div>
+        <div><dt>Montant mensuel HT</dt><dd><%= formatCents(client.monthly_amount_cents) %></dd></div>
+        <div><dt>Montant annuel HT</dt><dd><%= formatCents(client.annual_amount_cents) %></dd></div>
+        <div><dt>Contrat initial</dt><dd><%= formatDateShort(client.contract_started_on) %></dd></div>
+        <div><dt>Dernier contrat</dt><dd><%= formatDateShort(client.contract_last_on) %></dd></div>
+        <div><dt>Révision</dt><dd><%= formatDateShort(client.contract_review_on) %></dd></div>
+        <div><dt>Signature</dt><dd><%= formatDateShort(client.signed_on) %></dd></div>
+      </dl>
+    </section>
+
+    <% if (canEdit) { %>
+    <section class="panel" id="fusionner">
+      <div class="panel__head panel__head--tight">
+        <div><h2>Fusionner un doublon</h2><p>Déplace contacts et interventions vers cette fiche, puis supprime le doublon.</p></div>
+      </div>
+      <% if (mergeCandidates.length === 0) { %>
+        <p class="hint">Aucun autre client dans le fichier.</p>
+      <% } else { %>
+        <form method="post" action="/clients/<%= client.id %>/merge" class="merge-form" data-confirm="Fusionner ce doublon dans la fiche actuelle ? Le doublon sera supprimé définitivement.">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <label class="field">
+            <span class="field__label">Client à fusionner dans « <%= client.name %> »</span>
+            <select name="duplicate_id" required>
+              <option value="">— Choisir le doublon —</option>
+              <% for (const other of mergeCandidates) { %>
+                <option value="<%= other.id %>">
+                  <%= other.name %><%= other.display_name ? ` (${other.display_name})` : '' %><%= other.city ? ` · ${other.city}` : '' %>
+                </option>
+              <% } %>
+            </select>
+          </label>
+          <p class="hint">Le doublon sera supprimé après le déplacement de ses contacts et interventions.</p>
+          <button class="btn btn--danger btn--block" type="submit">Fusionner et supprimer le doublon</button>
+        </form>
+      <% } %>
+    </section>
+    <% } %>
+
+    <% if (canEdit) { %>
+    <section class="panel panel--danger">
+      <div class="panel__head panel__head--tight">
+        <div><h2>Zone sensible</h2><p>La suppression efface aussi les interventions liées.</p></div>
+      </div>
+      <form method="post" action="/clients/<%= client.id %>/delete" data-confirm="Supprimer ce client et toutes ses interventions ? Cette action est définitive.">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <button class="btn btn--danger btn--block" type="submit">Supprimer le client</button>
+      </form>
+    </section>
+    <% } %>
+  </aside>
+</div>
+
+<section class="panel" id="contacts">
+  <div class="panel__head">
+    <div>
+      <h2>Contacts</h2>
+      <p>Contact principal et personnes supplémentaires liées à ce client.</p>
+    </div>
+  </div>
+
+  <div class="contact-grid">
+    <% if (client.contact_name || client.email || client.phone) { %>
+      <article class="contact-card contact-card--primary">
+        <div class="contact-card__head">
+          <strong><%= client.contact_name || 'Contact principal' %></strong>
+          <div class="contact-card__head-actions">
+            <span class="badge badge--lime">Principal</span>
+            <% if (canEdit) { %>
+              <a class="btn btn--ghost btn--xs" href="/clients/<%= client.id %>/edit#contact-principal">Modifier</a>
+            <% } %>
+          </div>
+        </div>
+        <p class="contact-card__role"><%= client.contact_role || 'Contact' %><%= client.contact_address ? ` · ${client.contact_address}` : '' %></p>
+        <ul class="contact-card__lines">
+          <% if (client.phone) { %><li><a class="link" href="tel:<%= client.phone %>"><%= client.phone %></a></li><% } %>
+          <% if (client.email) { %><li><a class="link" href="mailto:<%= client.email %>"><%= client.email %></a></li><% } %>
+          <% if (!client.phone && !client.email) { %><li class="muted">Aucune coordonnée</li><% } %>
+        </ul>
+      </article>
+    <% } %>
+
+    <% for (const contact of contacts) { %>
+      <article class="contact-card">
+        <div class="contact-card__head">
+          <strong><%= contact.name %></strong>
+          <div class="contact-card__head-actions">
+            <% if (canEdit) { %>
+              <form method="post" action="/clients/<%= client.id %>/contacts/<%= contact.id %>/primary">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                <button class="btn btn--ghost btn--xs" type="submit" title="Définir comme contact principal">Principal</button>
+              </form>
+              <form method="post" action="/clients/<%= client.id %>/contacts/<%= contact.id %>/delete" data-confirm="Supprimer ce contact ?">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                <button class="icon-btn icon-btn--danger" type="submit" aria-label="Supprimer <%= contact.name %>">×</button>
+              </form>
+            <% } %>
+          </div>
+        </div>
+        <p class="contact-card__role"><%= contact.role || 'Contact' %><%= contact.address ? ` · ${contact.address}` : '' %></p>
+        <ul class="contact-card__lines">
+          <% if (contact.phone) { %><li><a class="link" href="tel:<%= contact.phone %>"><%= contact.phone %></a></li><% } %>
+          <% if (contact.email) { %><li><a class="link" href="mailto:<%= contact.email %>"><%= contact.email %></a></li><% } %>
+          <% if (!contact.phone && !contact.email) { %><li class="muted">Aucune coordonnée</li><% } %>
+        </ul>
+      </article>
+    <% } %>
+
+    <% if (!client.contact_name && contacts.length === 0) { %>
+      <div class="empty empty--compact">
+        <p>Aucun contact enregistré pour ce client.</p>
+      </div>
+    <% } %>
+  </div>
+
+  <% if (canEdit) { %>
+    <details class="disclosure">
+      <summary>Ajouter un contact</summary>
+    <form method="post" action="/clients/<%= client.id %>/contacts" class="form form--nested">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <div class="form-grid">
+        <label class="field">
+          <span class="field__label">Nom <span class="req">*</span></span>
+          <input type="text" name="name" maxlength="120" required placeholder="Mme FRAISSE Béatrice">
+        </label>
+        <label class="field">
+          <span class="field__label">Rôle</span>
+          <input type="text" name="role" maxlength="60" placeholder="Voisine, épouse, gardien…">
+        </label>
+        <label class="field">
+          <span class="field__label">Adresse</span>
+          <input type="text" name="address" maxlength="200" placeholder="Sur place, ailleurs…">
+        </label>
+        <label class="field">
+          <span class="field__label">Téléphone</span>
+          <input type="tel" name="phone" maxlength="40">
+        </label>
+        <label class="field field--span2">
+          <span class="field__label">E-mail</span>
+          <input type="email" name="email" maxlength="190">
+        </label>
+      </div>
+      <div class="form-actions">
+        <button class="btn btn--primary btn--sm" type="submit">Ajouter le contact</button>
+      </div>
+      </form>
+    </details>
+  <% } %>
+</section>
+
+<section class="panel">
+  <div class="panel__head">
+    <div>
+      <h2>Interventions</h2>
+      <p><%= interventions.length %> intervention<%= interventions.length > 1 ? 's' : '' %> enregistrée<%= interventions.length > 1 ? 's' : '' %> pour ce client.</p>
+    </div>
+    <a class="link" href="/interventions/new?client=<%= client.id %>">Planifier <span aria-hidden="true">→</span></a>
+  </div>
+
+  <% if (interventions.length === 0) { %>
+    <div class="empty empty--compact">
+      <p>Aucune intervention pour ce client.</p>
+      <a class="btn btn--primary btn--sm" href="/interventions/new?client=<%= client.id %>">Créer la première</a>
+    </div>
+  <% } else { %>
+    <ul class="agenda agenda--compact">
+      <% for (const item of interventions) { %>
+        <li class="agenda__item">
+          <div class="agenda__date">
+            <strong><%= formatTime(item.scheduled_at) %></strong>
+            <span><%= formatDateShort(item.scheduled_at) %></span>
+          </div>
+          <div class="agenda__body">
+            <a class="agenda__title" href="/interventions/<%= item.id %>"><%= item.title %></a>
+            <span class="agenda__meta"><%= humanDuration(item.duration_min) %> · <%= phaseMeta[item.phase]?.label ?? item.phase %></span>
+          </div>
+          <span class="badge badge--<%= statusMeta[item.status].tone %>"><%= statusMeta[item.status].label %></span>
+        </li>
+      <% } %>
+    </ul>
+  <% } %>
+</section>
+
+<%- include('../partials/foot') %>

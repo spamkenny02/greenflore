@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Connexion · <%= appName %></title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="stylesheet" href="/css/app.css">
+  <script src="/js/app.js" defer></script>
+</head>
+<body class="login-body">
+  <div class="ambient" aria-hidden="true">
+    <span class="ambient__orb ambient__orb--lime"></span>
+    <span class="ambient__orb ambient__orb--orange"></span>
+    <span class="ambient__grid"></span>
+  </div>
+
+  <main class="login">
+    <section class="login__brand">
+      <div class="login__brand-top">
+        <span class="brand__mark brand__mark--lg">G</span>
+        <span class="brand__text">
+          <strong><%= appName %></strong>
+          <small>Interventions</small>
+        </span>
+      </div>
+
+      <div class="login__pitch">
+        <p class="eyebrow">Espace gestion</p>
+        <h1>Le jardin.<br><span class="text-lime">Sans friction.</span></h1>
+        <p>Clients, planning d'entretien et fiches d'intervention réunis dans une seule interface.</p>
+      </div>
+
+      <ul class="login__features">
+        <li><span>01</span> Fichier client centralisé</li>
+        <li><span>02</span> Planning exportable vers Google Agenda</li>
+        <li><span>03</span> Fiches d'intervention réutilisables</li>
+      </ul>
+
+      <span class="login__watermark" aria-hidden="true">GF</span>
+    </section>
+
+    <section class="login__panel">
+      <div class="login__card">
+        <p class="eyebrow">Connexion sécurisée</p>
+        <h2>Accéder à l'application</h2>
+        <p class="login__sub">Entre tes identifiants administrateur pour continuer.</p>
+
+        <% if (flash) { %>
+          <div class="flash flash--<%= flash.type %>" role="status">
+            <span class="flash__icon" aria-hidden="true"></span>
+            <div class="flash__body"><%= flash.message %></div>
+          </div>
+        <% } %>
+
+        <% if (error) { %>
+          <div class="alert alert--error"><%= error %></div>
+        <% } %>
+
+        <form method="post" action="/login" class="stack">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <input type="hidden" name="next" value="<%= next %>">
+
+          <label class="field">
+            <span class="field__label">Identifiant</span>
+            <input type="text" name="username" value="<%= username %>" placeholder="Identifiant administrateur" autocomplete="username" required autofocus data-select-on-focus>
+          </label>
+
+          <label class="field">
+            <span class="field__label">Mot de passe</span>
+            <span class="password-field">
+              <input type="password" name="password" autocomplete="current-password" required data-password-input>
+              <button type="button" class="password-toggle" data-password-toggle aria-label="Afficher le mot de passe">Voir</button>
+            </span>
+          </label>
+
+          <button class="btn btn--primary btn--block" type="submit">Se connecter</button>
+        </form>
+
+        <p class="login__foot">Accès réservé à l'équipe <%= appName %>.</p>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

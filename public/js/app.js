@@ -1,0 +1,821 @@
+(() => {
+  const ready = (fn) => {
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fn);
+    else fn();
+  };
+
+  const normalize = (value) =>
+    String(value || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .trim();
+
+  // -------------------------------------------------------------------------
+  // Auto-complétion du client
+  // -------------------------------------------------------------------------
+
+  function setupClientAutocomplete(form) {
+    const root = form.querySelector('[data-autocomplete]');
+    if (!root) return;
+
+    const input = root.querySelector('input[name="client_search"]');
+    const hidden = root.querySelector('[data-client-id]');
+    const list = root.querySelector('[data-autocomplete-list]');
+    const summary = form.querySelector('[data-client-summary]');
+    const addressInput = form.querySelector('input[name="address"]');
+    if (!input || !hidden || !list) return;
+
+    let clients = [];
+    try {
+      clients = JSON.parse(form.dataset.clients || '[]');
+    } catch {
+      clients = [];
+    }
+
+    let options = [];
+    let activeIndex = -1;
+    let selectedLabel = '';
+
+    const close = () => {
+      list.hidden = true;
+      list.replaceChildren();
+      input.setAttribute('aria-expanded', 'false');
+      options = [];
+      activeIndex = -1;
+    };
+
+    const addressFor = (client) =>
+      [
+        client.address,
+        [client.postalCode, client.city].filter(Boolean).join(' '),
+      ]
+        .filter(Boolean)
+        .join(' ');
+
+    const renderSummary = (client) => {
+      if (!summary) return;
+      summary.replaceChildren();
+      if (!client) {
+        summary.classList.remove('is-visible');
+        return;
+      }
+      const strong = document.createElement('strong');
+      strong.textContent = client.label;
+      summary.appendChild(strong);
+      const details = [
+        client.kind === 'entreprise' ? 'Entreprise' : 'Particulier',
+        client.city,
+        client.phone,
+        client.email,
+      ].filter(Boolean);
+      if (details.length > 0) {
+        const span = document.createElement('span');
+        span.textContent = ` · ${details.join(' · ')}`;
+        summary.appendChild(span);
+      }
+      summary.classList.add('is-visible');
+    };
+
+    const select = (client) => {
+      hidden.value = String(client.id);
+      input.value = client.label;
+      selectedLabel = client.label;
+      if (addressInput) addressInput.value = addressFor(client);
+      renderSummary(client);
+      close();
+    };
+
+    const filter = () => {
+      const term = normalize(input.value);
+      const pool = term
+        ? clients.filter((client) =>
+            normalize(
+              [client.name, client.displayName, client.city, client.reference]
+                .filter(Boolean)
+                .join(' '),
+            ).includes(term),
+          )
+        : clients;
+      return pool.slice(0, 8);
+    };
+
+    const open = () => {
+      options = filter();
+      list.replaceChildren();
+
+      if (options.length === 0) {
+        const empty = document.createElement('li');
+        empty.className = 'autocomplete__empty';
+        empty.textContent = 'Aucun client trouvé';
+        list.appendChild(empty);
+      } else {
+        options.forEach((client, index) => {
+          const item = document.createElement('li');
+          item.className = 'autocomplete__option';
+          item.role = 'option';
+          item.dataset.index = String(index);
+
+          const main = document.createElement('span');
+          main.textContent = client.label;
+          const meta = document.createElement('span');
+          meta.className = 'autocomplete__meta';
+          meta.textContent = [client.city, client.reference ? `#${client.reference}` : '']
+            .filter(Boolean)
+            .join(' · ');
+
+          item.append(main, meta);
+          item.addEventListener('click', () => select(client));
+          list.appendChild(item);
+        });
+      }
+
+      list.hidden = false;
+      input.setAttribute('aria-expanded', 'true');
+      activeIndex = -1;
+    };
+
+    const highlight = () => {
+      const items = [...list.querySelectorAll('.autocomplete__option')];
+      items.forEach((item, index) => item.classList.toggle('is-active', index === activeIndex));
+      items[activeIndex]?.scrollIntoView({ block: 'nearest' });
+    };
+
+    input.addEventListener('input', () => {
+      if (input.value !== selectedLabel) {
+        hidden.value = '';
+        selectedLabel = '';
+        renderSummary(null);
+      }
+      open();
+    });
+
+    input.addEventListener('focus', () => {
+      if (!hidden.value) open();
+    });
+
+    input.addEventListener('keydown', (event) => {
+      if (list.hidden) {
+        if (event.key === 'ArrowDown') {
+          event.preventDefault();
+          open();
+        }
+        return;
+      }
+
+      if (event.key === 'ArrowDown') {
+        event.preventDefault();
+        activeIndex = Math.min(activeIndex + 1, options.length - 1);
+        highlight();
+      } else if (event.key === 'ArrowUp') {
+        event.preventDefault();
+        activeIndex = Math.max(activeIndex - 1, 0);
+        highlight();
+      } else if (event.key === 'Enter') {
+        if (activeIndex >= 0 && options[activeIndex]) {
+          event.preventDefault();
+          select(options[activeIndex]);
+        }
+      } else if (event.key === 'Escape') {
+        close();
+      }
+    });
+
+    document.addEventListener('click', (event) => {
+      if (!root.contains(event.target)) close();
+    });
+
+    if (hidden.value) {
+      const current = clients.find((client) => String(client.id) === hidden.value);
+      selectedLabel = input.value;
+      renderSummary(current ?? null);
+    }
+  }
+
+  // -------------------------------------------------------------------------
+  // Préremplissage depuis une fiche type
+  // -------------------------------------------------------------------------
+
+  // -------------------------------------------------------------------------
+  // Signatures (canvas)
+  // -------------------------------------------------------------------------
+
+  function setupSignatures(form) {
+    form.querySelectorAll('canvas[data-signature]').forEach((canvas) => {
+      const name = canvas.dataset.signature;
+      const hidden = form.querySelector(`input[type="hidden"][name="${name}"]`);
+      const clear = canvas.closest('.field')?.querySelector('[data-signature-clear]');
+      const context = canvas.getContext('2d');
+      if (!hidden || !context) return;
+
+      let drawing = false;
+      let dirty = false;
+      let last = null;
+
+      const resize = () => {
+        const rect = canvas.getBoundingClientRect();
+        const ratio = window.devicePixelRatio || 1;
+        canvas.width = Math.max(1, Math.round(rect.width * ratio));
+        canvas.height = Math.max(1, Math.round(rect.height * ratio));
+        context.setTransform(ratio, 0, 0, ratio, 0, 0);
+        context.lineWidth = 2.2;
+        context.lineCap = 'round';
+        context.lineJoin = 'round';
+        context.strokeStyle = '#1b2a1e';
+      };
+
+      const point = (event) => {
+        const rect = canvas.getBoundingClientRect();
+        return { x: event.clientX - rect.left, y: event.clientY - rect.top };
+      };
+
+      resize();
+
+      canvas.addEventListener('pointerdown', (event) => {
+        drawing = true;
+        last = point(event);
+        canvas.setPointerCapture(event.pointerId);
+        event.preventDefault();
+      });
+
+      canvas.addEventListener('pointermove', (event) => {
+        if (!drawing) return;
+        const next = point(event);
+        if (last) {
+          context.beginPath();
+          context.moveTo(last.x, last.y);
+          context.lineTo(next.x, next.y);
+          context.stroke();
+        }
+        last = next;
+        dirty = true;
+        event.preventDefault();
+      });
+
+      const stop = () => {
+        drawing = false;
+        last = null;
+      };
+      canvas.addEventListener('pointerup', stop);
+      canvas.addEventListener('pointercancel', stop);
+
+      clear?.addEventListener('click', () => {
+        context.clearRect(0, 0, canvas.width, canvas.height);
+        hidden.value = '';
+        dirty = false;
+      });
+
+      form.addEventListener('submit', () => {
+        if (dirty) hidden.value = canvas.toDataURL('image/png');
+      });
+    });
+  }
+
+  // -------------------------------------------------------------------------
+  // Sélection multiple dans la liste des clients
+  // -------------------------------------------------------------------------
+
+  function setupClientSelection() {
+    const form = document.querySelector('[data-merge-form]');
+    if (!form) return;
+
+    const checkboxes = [...document.querySelectorAll('[data-client-checkbox]')];
+    const checkAll = document.querySelector('[data-client-check-all]');
+    const keeper = form.querySelector('[data-merge-keeper]');
+    const submit = form.querySelector('[data-merge-submit]');
+    const remove = form.querySelector('[data-merge-delete]');
+    const count = form.querySelector('[data-merge-count]');
+    if (!keeper || !submit) return;
+
+    const update = () => {
+      const selected = checkboxes.filter((box) => box.checked);
+      const previous = keeper.value;
+
+      keeper.replaceChildren(new Option('Client à conserver…', ''));
+      for (const box of selected) {
+        keeper.add(new Option(box.dataset.clientLabel || box.value, box.value));
+      }
+
+      if (selected.some((box) => box.value === previous)) keeper.value = previous;
+      else if (selected.length > 0) keeper.value = selected[0].value;
+
+      submit.disabled = selected.length < 2;
+      if (remove) remove.disabled = selected.length < 1;
+      if (checkAll) {
+        checkAll.checked = checkboxes.length > 0 && selected.length === checkboxes.length;
+        checkAll.indeterminate = selected.length > 0 && selected.length < checkboxes.length;
+      }
+      if (count) {
+        count.textContent = `${selected.length} sélectionné${selected.length > 1 ? 's' : ''}`;
+      }
+      checkboxes.forEach((box) => {
+        box.closest('tr')?.classList.toggle('is-selected', box.checked);
+      });
+    };
+
+    checkboxes.forEach((box) => box.addEventListener('change', update));
+    checkAll?.addEventListener('change', () => {
+      checkboxes.forEach((box) => {
+        box.checked = checkAll.checked;
+      });
+      update();
+    });
+
+    form.addEventListener('submit', (event) => {
+      const action = event.submitter?.dataset.action;
+      const message =
+        action === 'delete' ? form.dataset.confirmDelete : form.dataset.confirmMerge;
+      if (message && !window.confirm(message)) event.preventDefault();
+    });
+
+    update();
+  }
+
+  // -------------------------------------------------------------------------
+  // Éditeur de fiche (administration)
+  // -------------------------------------------------------------------------
+
+  function setupSheetEditor() {
+    const form = document.querySelector('[data-sheet-editor]');
+    if (!form) return;
+
+    const nextId = (prefix) =>
+      `${prefix}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+    const workList = form.querySelector('[data-worktypes-list]');
+    const workTemplate = form.querySelector('[data-template-worktype]');
+    const workNew = form.querySelector('[data-worktype-new]');
+    const sections = form.querySelector('[data-sections]');
+    const sectionTemplate = form.querySelector('[data-template-section]');
+    const fieldTemplate = form.querySelector('[data-template-field]');
+    const hidden = form.querySelector('[data-sheet-config]');
+
+    const moveRow = (row, direction) => {
+      const parent = row.parentElement;
+      if (!parent) return;
+      if (direction === 'up') {
+        const previous = row.previousElementSibling;
+        if (previous) parent.insertBefore(row, previous);
+      } else {
+        const next = row.nextElementSibling;
+        if (next) parent.insertBefore(next, row);
+      }
+    };
+
+    const addWorkType = () => {
+      const value = workNew?.value.trim();
+      if (!value || !workTemplate || !workList) {
+        workNew?.focus();
+        return;
+      }
+      const node = workTemplate.content.firstElementChild.cloneNode(true);
+      node.querySelector('[data-worktype-input]').value = value;
+      workList.appendChild(node);
+      workNew.value = '';
+      workNew.focus();
+    };
+
+    const addSection = () => {
+      if (!sectionTemplate || !sections) return;
+      const node = sectionTemplate.content.firstElementChild.cloneNode(true);
+      node.dataset.sectionId = nextId('section');
+      sections.appendChild(node);
+      node.querySelector('[data-section-title]')?.focus();
+    };
+
+    const addField = (button) => {
+      const section = button.closest('[data-section]');
+      if (!section || !fieldTemplate) return;
+
+      const typeSelect = section.querySelector('[data-new-field-type]');
+      const labelInput = section.querySelector('[data-new-field-label]');
+      const placeholderInput = section.querySelector('[data-new-field-placeholder]');
+      const label = labelInput?.value.trim();
+      if (!typeSelect || !labelInput || !label) {
+        labelInput?.focus();
+        return;
+      }
+
+      const node = fieldTemplate.content.firstElementChild.cloneNode(true);
+      node.dataset.fieldId = nextId('field');
+      node.dataset.fieldType = typeSelect.value;
+      const typeLabel =
+        typeSelect.options[typeSelect.selectedIndex]?.textContent ?? typeSelect.value;
+      node.querySelector('[data-field-type-label]').textContent = typeLabel;
+      node.querySelector('[data-field-label]').value = label;
+      node.querySelector('[data-field-placeholder]').value = placeholderInput?.value.trim() ?? '';
+      section.querySelector('[data-fields]')?.appendChild(node);
+
+      labelInput.value = '';
+      if (placeholderInput) placeholderInput.value = '';
+      labelInput.focus();
+    };
+
+    form.addEventListener('click', (event) => {
+      const button = event.target.closest('button');
+      if (!button) return;
+
+      if (button.matches('[data-worktype-add]')) {
+        addWorkType();
+      } else if (button.matches('[data-section-add]')) {
+        addSection();
+      } else if (button.matches('[data-field-add]')) {
+        addField(button);
+      } else if (button.matches('[data-move]')) {
+        const row = button.closest('[data-worktype], [data-section], [data-field]');
+        if (row) moveRow(row, button.dataset.move);
+      } else if (button.matches('[data-remove]')) {
+        button.closest('[data-worktype], [data-section], [data-field]')?.remove();
+      }
+    });
+
+    form.addEventListener('keydown', (event) => {
+      if (event.key !== 'Enter') return;
+      const target = event.target;
+      if (target.matches('[data-worktype-new]')) {
+        event.preventDefault();
+        addWorkType();
+      } else if (target.matches('[data-new-field-label]')) {
+        event.preventDefault();
+        target.closest('[data-section]')?.querySelector('[data-field-add]')?.click();
+      }
+    });
+
+    form.addEventListener('submit', () => {
+      const config = {
+        workTypes: [...(workList?.querySelectorAll('[data-worktype]') ?? [])]
+          .map((row) => row.querySelector('[data-worktype-input]')?.value.trim() ?? '')
+          .filter(Boolean),
+        sections: [...(sections?.querySelectorAll('[data-section]') ?? [])]
+          .map((section) => ({
+            id: section.dataset.sectionId,
+            title: section.querySelector('[data-section-title]')?.value.trim() ?? '',
+            description:
+              section.querySelector('[data-section-description]')?.value.trim() ?? '',
+            fields: [...section.querySelectorAll('[data-field]')]
+              .map((field) => ({
+                id: field.dataset.fieldId,
+                type: field.dataset.fieldType,
+                label: field.querySelector('[data-field-label]')?.value.trim() ?? '',
+                placeholder:
+                  field.querySelector('[data-field-placeholder]')?.value.trim() ?? '',
+              }))
+              .filter((field) => field.label),
+          }))
+          .filter((section) => section.title),
+      };
+      if (hidden) hidden.value = JSON.stringify(config);
+    });
+  }
+
+  // -------------------------------------------------------------------------
+  // Agenda semaine (positionnement + glisser-déposer)
+  // -------------------------------------------------------------------------
+
+  function setupWeekAgenda() {
+    document.querySelectorAll('[data-week-grid]').forEach((grid) => {
+      const firstHour = grid.querySelector('.week-grid__hour');
+      const hourHeight = firstHour ? firstHour.getBoundingClientRect().height : 52;
+      const startHour = Number(grid.dataset.startHour) || 0;
+      const endHour = Number(grid.dataset.endHour) || 24;
+      const pxPerMinute = hourHeight / 60;
+      const csrf = grid.dataset.csrf || '';
+
+      grid.style.setProperty('--hour-count', String(Math.max(1, endHour - startHour)));
+      grid.classList.add('is-enhanced');
+
+      const cards = [...grid.querySelectorAll('[data-event]')];
+      const place = (card) => {
+        const start = Number(card.dataset.start);
+        const end = Number(card.dataset.end);
+        const column = Number(card.dataset.column) || 0;
+        const columns = Number(card.dataset.columns) || 1;
+        card.style.top = `${(start - startHour * 60) * pxPerMinute}px`;
+        card.style.height = `${Math.max((end - start) * pxPerMinute, 32)}px`;
+        card.style.left = `calc(${(column / columns) * 100}% + 2px)`;
+        card.style.width = `calc(${100 / columns}% - 4px)`;
+      };
+      cards.forEach(place);
+
+      // Indisponibilités / déplacements : bandes en arrière-plan.
+      grid.querySelectorAll('[data-block]').forEach((block) => {
+        const start = Number(block.dataset.start);
+        const end = Number(block.dataset.end);
+        block.style.top = `${(start - startHour * 60) * pxPerMinute}px`;
+        block.style.height = `${Math.max((end - start) * pxPerMinute, 18)}px`;
+      });
+
+      if (grid.dataset.canEdit !== '1') {
+        grid.classList.add('is-readonly');
+        return;
+      }
+
+      // Le glisser-déposer est réservé aux pointeurs précis (souris/stylet) :
+      // sur mobile, la carte reste un lien normal.
+      if (!window.matchMedia('(pointer: fine)').matches) return;
+
+      const columns = [...grid.querySelectorAll('[data-day-column]')];
+
+      cards.forEach((card) => {
+        const link = card.querySelector('a');
+        let drag = null;
+        let suppressClick = false;
+
+        card.addEventListener('pointerdown', (event) => {
+          if (event.button !== 0) return;
+          drag = {
+            pointerId: event.pointerId,
+            startX: event.clientX,
+            startY: event.clientY,
+            originTop: Number.parseFloat(card.style.top) || 0,
+            moved: false,
+          };
+          try {
+            card.setPointerCapture(event.pointerId);
+          } catch {
+            // Capture indisponible : le drag reste possible tant qu'on reste dessus.
+          }
+        });
+
+        card.addEventListener('pointermove', (event) => {
+          if (!drag) return;
+          const dx = event.clientX - drag.startX;
+          const dy = event.clientY - drag.startY;
+          if (!drag.moved && Math.hypot(dx, dy) < 6) return;
+          if (!drag.moved) {
+            drag.moved = true;
+            card.classList.add('is-dragging');
+          }
+          card.style.transform = `translate(${dx}px, ${dy}px)`;
+          event.preventDefault();
+        });
+
+        const stop = async (event) => {
+          if (!drag) return;
+          const current = drag;
+          drag = null;
+
+          try {
+            card.releasePointerCapture(current.pointerId);
+          } catch {
+            // Déjà relâché.
+          }
+          card.classList.remove('is-dragging');
+          card.style.transform = '';
+          if (!current.moved) return;
+
+          suppressClick = true;
+          setTimeout(() => {
+            suppressClick = false;
+          }, 350);
+
+          const start = Number(card.dataset.start);
+          const duration = Number(card.dataset.end) - start;
+          const rawTop = current.originTop + (event.clientY - current.startY);
+          const snapped = Math.round(rawTop / pxPerMinute / 15) * 15;
+          const startMinutes = Math.max(
+            startHour * 60,
+            Math.min(endHour * 60 - duration, startHour * 60 + snapped),
+          );
+          const column = columns.find((entry) => {
+            const rect = entry.getBoundingClientRect();
+            return event.clientX >= rect.left && event.clientX <= rect.right;
+          });
+          const date = column?.dataset.date;
+          if (!date) return;
+
+          const time = `${String(Math.floor(startMinutes / 60)).padStart(2, '0')}:${String(
+            startMinutes % 60,
+          ).padStart(2, '0')}`;
+
+          try {
+            const response = await fetch(`/interventions/${card.dataset.id}/move`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+              body: new URLSearchParams({
+                _csrf: csrf,
+                scheduled_at: `${date}T${time}`,
+              }),
+            });
+            if (!response.ok) throw new Error('move failed');
+            window.location.reload();
+          } catch {
+            window.alert('Déplacement impossible. Réessaie.');
+          }
+        };
+
+        card.addEventListener('pointerup', stop);
+        card.addEventListener('pointercancel', () => {
+          if (!drag) return;
+          drag = null;
+          card.classList.remove('is-dragging');
+          card.style.transform = '';
+        });
+
+        link?.addEventListener('click', (event) => {
+          if (suppressClick) {
+            event.preventDefault();
+            suppressClick = false;
+          }
+        });
+
+        // Poignée du bas : étire ou réduit la durée du rendez-vous.
+        const handle = card.querySelector('[data-resize]');
+        handle?.addEventListener('pointerdown', (event) => {
+          if (event.button !== 0) return;
+          event.preventDefault();
+          event.stopPropagation();
+
+          const startY = event.clientY;
+          const startMinutes = Number(card.dataset.start);
+          const originDuration = Number(card.dataset.end) - startMinutes;
+          let duration = originDuration;
+          let moved = false;
+
+          try {
+            handle.setPointerCapture(event.pointerId);
+          } catch {
+            // Capture indisponible : le redimensionnement reste possible sur la poignée.
+          }
+
+          const onMove = (moveEvent) => {
+            const dy = moveEvent.clientY - startY;
+            if (!moved && Math.abs(dy) < 3) return;
+            moved = true;
+            card.classList.add('is-resizing');
+
+            const tentative = Math.max(
+              15,
+              Math.round((originDuration + dy / pxPerMinute) / 15) * 15,
+            );
+            duration = Math.min(tentative, endHour * 60 - startMinutes);
+            card.style.height = `${Math.max(duration * pxPerMinute, 32)}px`;
+            moveEvent.preventDefault();
+          };
+
+          const onUp = async () => {
+            handle.removeEventListener('pointermove', onMove);
+            handle.removeEventListener('pointerup', onUp);
+            handle.removeEventListener('pointercancel', onUp);
+            try {
+              handle.releasePointerCapture(event.pointerId);
+            } catch {
+              // Déjà relâché.
+            }
+            card.classList.remove('is-resizing');
+
+            if (!moved || duration === originDuration) return;
+
+            try {
+              const response = await fetch(`/interventions/${card.dataset.id}/resize`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: new URLSearchParams({
+                  _csrf: csrf,
+                  duration_min: String(duration),
+                }),
+              });
+              if (!response.ok) throw new Error('resize failed');
+              window.location.reload();
+            } catch {
+              window.alert('Redimensionnement impossible. Réessaie.');
+              card.style.height = `${Math.max(originDuration * pxPerMinute, 32)}px`;
+            }
+          };
+
+          handle.addEventListener('pointermove', onMove);
+          handle.addEventListener('pointerup', onUp);
+          handle.addEventListener('pointercancel', onUp);
+        });
+      });
+    });
+  }
+
+  // -------------------------------------------------------------------------
+  // Fenêtre d'actions d'une plage horaire
+  // -------------------------------------------------------------------------
+
+  function setupSlotDialog() {
+    const dialog = document.querySelector('[data-slot-dialog]');
+    if (!dialog) return;
+
+    const title = dialog.querySelector('[data-slot-title]');
+    const editLink = dialog.querySelector('[data-slot-edit-link]');
+    const editBlock = dialog.querySelector('[data-slot-edit-block]');
+    const deleteForm = dialog.querySelector('[data-slot-delete-form]');
+    const blockForm = dialog.querySelector('[data-slot-block-form]');
+
+    document.addEventListener('click', (event) => {
+      const trigger = event.target.closest('[data-slot-actions]');
+      if (!trigger) return;
+
+      const data = trigger.dataset;
+      if (title) title.textContent = data.title || 'Plage horaire';
+
+      if (data.kind === 'intervention') {
+        if (editLink) {
+          editLink.href = data.editUrl || '#';
+          editLink.hidden = false;
+        }
+        if (editBlock) editBlock.hidden = true;
+        if (blockForm) blockForm.hidden = true;
+        if (deleteForm) deleteForm.action = data.deleteUrl || '#';
+      } else {
+        if (editLink) editLink.hidden = true;
+        if (editBlock) editBlock.hidden = false;
+        if (deleteForm) deleteForm.action = data.deleteUrl || '#';
+        if (blockForm) {
+          blockForm.hidden = true;
+          blockForm.action = data.updateUrl || '#';
+          const set = (name, value) => {
+            const input = blockForm.querySelector(`[name="${name}"]`);
+            if (input) input.value = value ?? '';
+          };
+          set('employee_id', data.employee);
+          set('type', data.type);
+          set('reason', data.reason);
+          set('title', data.title);
+          set('starts_at', data.start);
+          set('ends_at', data.end);
+          set('notes', data.notes);
+        }
+      }
+
+      if (!dialog.open) dialog.showModal();
+    });
+
+    dialog.querySelector('[data-slot-close]')?.addEventListener('click', () => dialog.close());
+    editBlock?.addEventListener('click', () => {
+      if (!blockForm) return;
+      blockForm.hidden = false;
+      editBlock.hidden = true;
+    });
+    dialog.addEventListener('click', (event) => {
+      if (event.target === dialog) dialog.close();
+    });
+  }
+
+  // -------------------------------------------------------------------------
+  // Interactions génériques
+  // -------------------------------------------------------------------------
+
+  ready(() => {
+    document.querySelectorAll('[data-flash-close]').forEach((button) => {
+      button.addEventListener('click', () => {
+        button.closest('[data-flash]')?.remove();
+      });
+    });
+
+    document.querySelectorAll('[data-password-toggle]').forEach((button) => {
+      button.addEventListener('click', () => {
+        const input = button.closest('.password-field')?.querySelector('[data-password-input]');
+        if (!input) return;
+        const show = input.type === 'password';
+        input.type = show ? 'text' : 'password';
+        button.textContent = show ? 'Masquer' : 'Voir';
+        button.setAttribute(
+          'aria-label',
+          show ? 'Masquer le mot de passe' : 'Afficher le mot de passe',
+        );
+      });
+    });
+
+    document.querySelectorAll('[data-select-on-focus]').forEach((input) => {
+      input.addEventListener('focus', () => input.select());
+    });
+
+    document.querySelectorAll('form[data-confirm]').forEach((form) => {
+      form.addEventListener('submit', (event) => {
+        const message = form.dataset.confirm || 'Confirmer cette action ?';
+        if (!window.confirm(message)) event.preventDefault();
+      });
+    });
+
+    document.querySelectorAll('[data-auto-submit]').forEach((select) => {
+      select.addEventListener('change', () => select.form?.requestSubmit());
+    });
+
+    document.querySelectorAll('[data-print]').forEach((button) => {
+      button.addEventListener('click', () => window.print());
+    });
+
+    document.querySelectorAll('[data-other-worker-toggle]').forEach((toggle) => {
+      const input = toggle.closest('.field')?.querySelector('[data-other-worker-input]');
+      if (!input) return;
+      toggle.addEventListener('change', () => {
+        input.hidden = !toggle.checked;
+        if (toggle.checked) input.focus();
+      });
+    });
+
+    const form = document.querySelector('[data-intervention-form]');
+    if (form) {
+      setupClientAutocomplete(form);
+      setupSignatures(form);
+    }
+
+    setupClientSelection();
+    setupSheetEditor();
+    setupWeekAgenda();
+    setupSlotDialog();
+  });
+})();

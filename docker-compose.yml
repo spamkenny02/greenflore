@@ -1,0 +1,20 @@
+services:
+  field:
+    build: .
+    image: 5customs-field
+    container_name: 5customs-field
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      # La configuration vit dans un fichier monté, pas dans l'image.
+      APP_CONFIG_PATH: /app/config/app.yaml
+      # La base vit sur l'hôte, hors image et hors volume Docker.
+      DATABASE_PATH: /app/data/5customs-field.sqlite
+    ports:
+      - "${BIND_IP:-192.168.1.88}:${PORT:-3001}:${PORT:-3001}"
+    volumes:
+      # Configuration externalisée (lecture seule).
+      - ./config:/app/config:ro
+      # Base SQLite sur l'hôte : une sauvegarde = une copie de fichier.
+      - ./data:/app/data

@@ -1,0 +1,61 @@
+# ============================================================
+# Greenflore · configuration de l'application
+# Copie ce fichier vers config/app.yaml puis adapte les valeurs.
+# Ce fichier est monté tel quel dans le conteneur Docker.
+# ============================================================
+
+app:
+  name: "Greenflore"
+  timezone: "Europe/Paris"
+  # URL publique utilisée dans les liens (Google Calendar, ICS…).
+  baseUrl: "http://localhost:3001"
+
+server:
+  host: "0.0.0.0"
+  port: 3001
+
+database:
+  # Chemin du fichier SQLite (relatif au dossier de lancement).
+  # En Docker, docker-compose.yml force /app/data/5customs-field.sqlite.
+  path: "./data/5customs-field.sqlite"
+
+auth:
+  username: "admin"
+  # Mot de passe en clair (pratique en développement)…
+  password: "change-me"
+  # …ou hash scrypt, prioritaire s'il est renseigné :
+  #   npm run hash-password -- "mon-mot-de-passe"
+  passwordHash: ""
+  # Obligatoire en production, 32 caractères minimum :
+  #   openssl rand -hex 32
+  sessionSecret: "dev-secret-a-remplacer-32-caracteres-minimum"
+
+calendar:
+  # Domaine utilisé dans les UID des événements ICS.
+  uidDomain: "greenflore.local"
+  # Durée par défaut d'une intervention (en minutes).
+  defaultDurationMin: 60
+  # Jeton du flux ICS public, pour l'abonnement Google Agenda.
+  # Génère-le avec : openssl rand -hex 24
+  # Laisse vide pour désactiver le flux public (le téléchargement
+  # du .ics depuis l'interface reste disponible).
+  feedToken: ""
+
+# Coordonnées affichées sur les fiches d'intervention imprimées.
+company:
+  address: "8 bis avenue Maurice"
+  postalCode: "93250"
+  city: "VILLEMOMBLE"
+  phone: "01 70 95 54 50"
+  email: "contact@greenflore.fr"
+  website: "www.greenflore.fr"
+
+# Envoi des fiches d'intervention au client par e-mail (SMTP).
+mail:
+  enabled: false
+  host: ""
+  port: 587
+  secure: false
+  user: ""
+  password: ""
+  from: "Greenflore <contact@greenflore.fr>"

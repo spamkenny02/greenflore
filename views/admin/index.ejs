@@ -1,0 +1,317 @@
+<%- include('../partials/head') %>
+
+<header class="page-head">
+  <div>
+    <p class="eyebrow">Administration</p>
+    <h1>Fiche d'intervention</h1>
+    <p class="page-sub">Personnalise les cases du détail et ajoute tes propres rubriques. Les changements s'appliquent au formulaire et à la fiche imprimée.</p>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn--ghost" href="/interventions/new">Voir le formulaire</a>
+  </div>
+</header>
+
+<section class="panel" id="utilisateurs">
+  <div class="panel__head">
+    <div>
+      <h2>Utilisateurs & droits</h2>
+      <p>Administrateur : tout · Éditeur : opérations · Lecteur : consultation. La case « envoi client » autorise l'e-mail des fiches.</p>
+    </div>
+  </div>
+
+  <div class="employee-list">
+    <% for (const user of users) { %>
+      <div class="employee-row">
+        <form method="post" action="/admin/users/<%= user.id %>" class="employee-row__form">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <input type="text" name="username" value="<%= user.username %>" maxlength="40" required aria-label="Identifiant">
+          <select name="role" aria-label="Rôle">
+            <option value="admin" <%= user.role === 'admin' ? 'selected' : '' %>>Administrateur</option>
+            <option value="editor" <%= user.role === 'editor' ? 'selected' : '' %>>Éditeur</option>
+            <option value="viewer" <%= user.role === 'viewer' ? 'selected' : '' %>>Lecteur</option>
+          </select>
+          <label class="checkbox-line">
+            <input type="checkbox" name="can_send_client_email" <%= user.can_send_client_email ? 'checked' : '' %>> Envoi client
+          </label>
+          <label class="checkbox-line">
+            <input type="checkbox" name="active" <%= user.active ? 'checked' : '' %>> Actif
+          </label>
+          <input type="password" name="password" placeholder="Nouveau mot de passe" minlength="8" autocomplete="new-password" aria-label="Nouveau mot de passe">
+          <button class="btn btn--ghost btn--xs" type="submit">Enregistrer</button>
+        </form>
+        <form method="post" action="/admin/users/<%= user.id %>/delete" data-confirm="Supprimer cet utilisateur ?">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <button class="btn btn--danger btn--xs" type="submit">Supprimer</button>
+        </form>
+      </div>
+    <% } %>
+  </div>
+
+  <form method="post" action="/admin/users" class="employee-add">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <input type="text" name="username" placeholder="Identifiant" minlength="3" maxlength="40" required>
+    <input type="password" name="password" placeholder="Mot de passe (8+)" minlength="8" required autocomplete="new-password">
+    <select name="role" aria-label="Rôle">
+      <option value="editor">Éditeur</option>
+      <option value="viewer">Lecteur</option>
+      <option value="admin">Administrateur</option>
+    </select>
+    <label class="checkbox-line">
+      <input type="checkbox" name="can_send_client_email"> Envoi client
+    </label>
+    <button class="btn btn--primary btn--sm" type="submit">Ajouter</button>
+  </form>
+</section>
+
+<section class="panel" id="equipe">
+  <div class="panel__head">
+    <div>
+      <h2>Collaborateurs</h2>
+      <p>Permis, fonction, responsable et droits d'intervention.</p>
+    </div>
+    <a class="btn btn--primary btn--sm" href="/admin/employees/new">+ Nouveau collaborateur</a>
+  </div>
+
+  <% if (employees.length === 0) { %>
+    <div class="empty empty--compact"><p>Aucun collaborateur enregistré.</p></div>
+  <% } else { %>
+    <div class="employee-list">
+      <% for (const employee of employees) { %>
+        <div class="employee-row">
+          <i class="week-legend__dot week-event--tone-<%= employee.tone %>" aria-hidden="true"></i>
+          <div class="employee-row__main">
+            <strong><%= employee.name %></strong>
+            <small>
+              <%= employeeFunctionMeta[employee.function] ?? employee.function %><%= employee.function === 'autre' && employee.function_other ? ' (' + employee.function_other + ')' : '' %>
+              <% if (employee.manager_name) { %> · resp. <%= employee.manager_name %><% } %>
+              <% if (employee.user_username) { %> · compte <%= employee.user_username %><% } %>
+              <% if (employee.license_categories.length > 0) { %> · permis <%= employee.license_categories.join(' / ') %><% } %>
+            </small>
+            <small class="employee-row__badges">
+              <span class="badge badge--<%= employee.active ? 'lime' : 'neutral' %>"><%= employee.active ? 'Actif' : 'Inactif' %></span>
+              <% if (employee.can_schedule) { %><span class="badge badge--neutral">Programme</span><% } %>
+              <% if (employee.can_fill_report) { %><span class="badge badge--neutral">Bon</span><% } %>
+              <% if (employee.can_send_client_email) { %><span class="badge badge--neutral">Envoi client</span><% } %>
+              <% if (employee.can_drive) { %><span class="badge badge--neutral">Conduit</span><% } %>
+            </small>
+          </div>
+          <div class="employee-row__actions">
+            <a class="btn btn--ghost btn--xs" href="/admin/employees/<%= employee.id %>/edit">Modifier</a>
+            <form method="post" action="/admin/employees/<%= employee.id %>/delete" data-confirm="Supprimer ce collaborateur ? Les interventions existantes gardent son nom.">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+              <button class="btn btn--danger btn--xs" type="submit">Supprimer</button>
+            </form>
+          </div>
+        </div>
+      <% } %>
+    </div>
+  <% } %>
+</section>
+
+<section class="panel" id="vehicules">
+  <div class="panel__head">
+    <div>
+      <h2>Véhicules d'intervention</h2>
+      <p>Type, modèle et immatriculation.</p>
+    </div>
+  </div>
+
+  <% if (vehicles.length === 0) { %>
+    <div class="empty empty--compact"><p>Aucun véhicule enregistré.</p></div>
+  <% } else { %>
+    <div class="employee-list">
+      <% for (const vehicle of vehicles) { %>
+        <div class="employee-row">
+          <form method="post" action="/admin/vehicles/<%= vehicle.id %>" class="employee-row__form">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <select name="type" aria-label="Type de véhicule">
+              <% for (const type of vehicleTypes) { %>
+                <option value="<%= type %>" <%= vehicle.type === type ? 'selected' : '' %>><%= type %></option>
+              <% } %>
+            </select>
+            <input type="text" name="model" value="<%= vehicle.model %>" maxlength="120" required aria-label="Modèle">
+            <input type="text" name="registration" value="<%= vehicle.registration %>" maxlength="20" required aria-label="Immatriculation">
+            <label class="checkbox-line">
+              <input type="checkbox" name="active" <%= vehicle.active ? 'checked' : '' %>> Actif
+            </label>
+            <button class="btn btn--ghost btn--xs" type="submit">Enregistrer</button>
+          </form>
+          <form method="post" action="/admin/vehicles/<%= vehicle.id %>/delete" data-confirm="Supprimer ce véhicule ?">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <button class="btn btn--danger btn--xs" type="submit">Supprimer</button>
+          </form>
+        </div>
+      <% } %>
+    </div>
+  <% } %>
+
+  <form method="post" action="/admin/vehicles" class="employee-add">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <select name="type" aria-label="Type de véhicule">
+      <% for (const type of vehicleTypes) { %><option value="<%= type %>"><%= type %></option><% } %>
+    </select>
+    <input type="text" name="model" placeholder="Marque et modèle" maxlength="120" required>
+    <input type="text" name="registration" placeholder="Immatriculation" maxlength="20" required>
+    <label class="checkbox-line">
+      <input type="checkbox" name="active" checked> Actif
+    </label>
+    <button class="btn btn--primary btn--sm" type="submit">Ajouter</button>
+  </form>
+</section>
+
+<form method="post" action="/admin" class="panel form" data-sheet-editor>
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <input type="hidden" name="config" data-sheet-config value="<%= JSON.stringify(config) %>">
+
+  <section class="form-section">
+    <div class="form-section__head">
+      <h2>Cases du détail</h2>
+      <p>Les cases proposées dans « Détail de l'intervention » (tonte, taille de haie…).</p>
+    </div>
+
+    <ul class="editor-list" data-worktypes-list>
+      <% for (const work of config.workTypes) { %>
+        <li class="editor-row" data-worktype>
+          <span class="editor-row__grip" aria-hidden="true">⠿</span>
+          <input type="text" value="<%= work %>" maxlength="80" data-worktype-input aria-label="Nom de la case">
+          <div class="editor-row__actions">
+            <button type="button" class="icon-btn" data-move="up" aria-label="Monter">↑</button>
+            <button type="button" class="icon-btn" data-move="down" aria-label="Descendre">↓</button>
+            <button type="button" class="icon-btn icon-btn--danger" data-remove aria-label="Supprimer">×</button>
+          </div>
+        </li>
+      <% } %>
+    </ul>
+
+    <div class="editor-add">
+      <input type="text" placeholder="Nouvelle case (ex. Débroussaillage)" data-worktype-new maxlength="80">
+      <button type="button" class="btn btn--ghost btn--sm" data-worktype-add>Ajouter une case</button>
+    </div>
+  </section>
+
+  <section class="form-section">
+    <div class="form-section__head">
+      <h2>Rubriques personnalisées</h2>
+      <p>Des sections libres, affichées à la suite du compte rendu sur le formulaire et la fiche.</p>
+    </div>
+
+    <div class="editor-sections" data-sections>
+      <% for (const section of config.sections) { %>
+        <article class="editor-section" data-section data-section-id="<%= section.id %>">
+          <header class="editor-section__head">
+            <input type="text" value="<%= section.title %>" data-section-title maxlength="120" placeholder="Titre de la rubrique">
+            <div class="editor-row__actions">
+              <button type="button" class="icon-btn" data-move="up" aria-label="Monter la rubrique">↑</button>
+              <button type="button" class="icon-btn" data-move="down" aria-label="Descendre la rubrique">↓</button>
+              <button type="button" class="icon-btn icon-btn--danger" data-remove aria-label="Supprimer la rubrique">×</button>
+            </div>
+          </header>
+
+          <textarea data-section-description rows="2" maxlength="300" placeholder="Description (optionnelle)"><%= section.description %></textarea>
+
+          <div class="editor-fields" data-fields>
+            <% for (const field of section.fields) { %>
+              <div class="editor-field" data-field data-field-id="<%= field.id %>" data-field-type="<%= field.type %>">
+                <span class="editor-field__type" data-field-type-label><%= field.type %></span>
+                <input type="text" value="<%= field.label %>" data-field-label maxlength="120" placeholder="Libellé" aria-label="Libellé du champ">
+                <input type="text" value="<%= field.placeholder %>" data-field-placeholder maxlength="200" placeholder="Placeholder" aria-label="Placeholder du champ">
+                <div class="editor-row__actions">
+                  <button type="button" class="icon-btn" data-move="up" aria-label="Monter le champ">↑</button>
+                  <button type="button" class="icon-btn" data-move="down" aria-label="Descendre le champ">↓</button>
+                  <button type="button" class="icon-btn icon-btn--danger" data-remove aria-label="Supprimer le champ">×</button>
+                </div>
+              </div>
+            <% } %>
+          </div>
+
+          <div class="editor-add">
+            <select data-new-field-type aria-label="Type de champ">
+              <option value="checkbox">Case à cocher</option>
+              <option value="text">Texte court</option>
+              <option value="textarea">Texte long</option>
+              <option value="number">Nombre</option>
+              <option value="date">Date</option>
+              <option value="time">Heure</option>
+            </select>
+            <input type="text" placeholder="Libellé du champ" data-new-field-label maxlength="120">
+            <input type="text" placeholder="Placeholder (optionnel)" data-new-field-placeholder maxlength="200">
+            <button type="button" class="btn btn--ghost btn--sm" data-field-add>Ajouter un champ</button>
+          </div>
+        </article>
+      <% } %>
+    </div>
+
+    <button type="button" class="btn btn--ghost btn--sm editor-add-section" data-section-add>+ Ajouter une rubrique</button>
+  </section>
+
+  <div class="form-actions">
+    <button class="btn btn--primary" type="submit">Enregistrer la fiche</button>
+  </div>
+</form>
+
+<form method="post" action="/admin/reset" class="panel panel--danger reset-form" data-confirm="Revenir à la fiche par défaut ? Tes rubriques personnalisées seront perdues.">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <div>
+    <h2>Réinitialiser</h2>
+    <p class="hint">Revenir aux cases d'origine et supprimer les rubriques personnalisées. Les interventions déjà saisies ne sont pas modifiées.</p>
+  </div>
+  <button class="btn btn--danger btn--sm" type="submit">Réinitialiser la fiche</button>
+</form>
+
+<template data-template-worktype>
+  <li class="editor-row" data-worktype>
+    <span class="editor-row__grip" aria-hidden="true">⠿</span>
+    <input type="text" value="" maxlength="80" data-worktype-input aria-label="Nom de la case">
+    <div class="editor-row__actions">
+      <button type="button" class="icon-btn" data-move="up" aria-label="Monter">↑</button>
+      <button type="button" class="icon-btn" data-move="down" aria-label="Descendre">↓</button>
+      <button type="button" class="icon-btn icon-btn--danger" data-remove aria-label="Supprimer">×</button>
+    </div>
+  </li>
+</template>
+
+<template data-template-section>
+  <article class="editor-section" data-section data-section-id="">
+    <header class="editor-section__head">
+      <input type="text" value="" data-section-title maxlength="120" placeholder="Titre de la rubrique">
+      <div class="editor-row__actions">
+        <button type="button" class="icon-btn" data-move="up" aria-label="Monter la rubrique">↑</button>
+        <button type="button" class="icon-btn" data-move="down" aria-label="Descendre la rubrique">↓</button>
+        <button type="button" class="icon-btn icon-btn--danger" data-remove aria-label="Supprimer la rubrique">×</button>
+      </div>
+    </header>
+
+    <textarea data-section-description rows="2" maxlength="300" placeholder="Description (optionnelle)"></textarea>
+
+    <div class="editor-fields" data-fields></div>
+
+    <div class="editor-add">
+      <select data-new-field-type aria-label="Type de champ">
+        <option value="checkbox">Case à cocher</option>
+        <option value="text">Texte court</option>
+        <option value="textarea">Texte long</option>
+        <option value="number">Nombre</option>
+        <option value="date">Date</option>
+        <option value="time">Heure</option>
+      </select>
+      <input type="text" placeholder="Libellé du champ" data-new-field-label maxlength="120">
+      <input type="text" placeholder="Placeholder (optionnel)" data-new-field-placeholder maxlength="200">
+      <button type="button" class="btn btn--ghost btn--sm" data-field-add>Ajouter un champ</button>
+    </div>
+  </article>
+</template>
+
+<template data-template-field>
+  <div class="editor-field" data-field data-field-id="" data-field-type="text">
+    <span class="editor-field__type" data-field-type-label>texte</span>
+    <input type="text" value="" data-field-label maxlength="120" placeholder="Libellé" aria-label="Libellé du champ">
+    <input type="text" value="" data-field-placeholder maxlength="200" placeholder="Placeholder" aria-label="Placeholder du champ">
+    <div class="editor-row__actions">
+      <button type="button" class="icon-btn" data-move="up" aria-label="Monter le champ">↑</button>
+      <button type="button" class="icon-btn" data-move="down" aria-label="Descendre le champ">↓</button>
+      <button type="button" class="icon-btn icon-btn--danger" data-remove aria-label="Supprimer le champ">×</button>
+    </div>
+  </div>
+</template>
+
+<%- include('../partials/foot') %>

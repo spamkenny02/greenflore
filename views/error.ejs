@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title><%= title %> · <%= appName %></title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="stylesheet" href="/css/app.css">
+</head>
+<body class="login-body">
+  <div class="ambient" aria-hidden="true">
+    <span class="ambient__orb ambient__orb--lime"></span>
+    <span class="ambient__orb ambient__orb--orange"></span>
+    <span class="ambient__grid"></span>
+  </div>
+
+  <main class="error-page">
+    <section class="panel error-card">
+      <span class="error-card__code"><%= status %></span>
+      <p class="eyebrow">Une erreur est survenue</p>
+      <h1><%= title %></h1>
+      <p class="error-card__message"><%= message %></p>
+      <% if (hint) { %>
+        <p class="error-card__hint"><%= hint %></p>
+      <% } %>
+      <div class="error-card__actions">
+        <a class="btn btn--primary" href="/">Retour à l'accueil</a>
+        <a class="btn btn--ghost" href="/login">Se connecter</a>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

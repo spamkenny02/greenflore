@@ -1,0 +1,100 @@
+<%- include('../partials/head') %>
+
+<header class="page-head">
+  <div>
+    <p class="eyebrow">Fichier client</p>
+    <h1>Confirmer l'import</h1>
+    <p class="page-sub">Fichier « <%= originalName %> » · choisis la feuille et le mode d'import.</p>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn--ghost" href="/clients/import">Changer de fichier</a>
+  </div>
+</header>
+
+<div class="detail-grid">
+  <section class="panel">
+    <form method="post" action="/clients/import/<%= token %>" class="form">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+      <% if (isCsv) { %>
+        <div class="form-section__head">
+          <h2>Fichier CSV</h2>
+          <p>Le fichier sera importé en entier, avec ses en-têtes habituels.</p>
+        </div>
+      <% } else { %>
+        <div class="form-section__head">
+          <h2>Feuille à importer</h2>
+          <p><%= sheets.length %> feuille<%= sheets.length > 1 ? 's' : '' %> détectée<%= sheets.length > 1 ? 's' : '' %> dans le classeur.</p>
+        </div>
+
+        <div class="sheet-options">
+          <% for (const sheet of sheets) { %>
+            <label class="sheet-option">
+              <input type="radio" name="sheet" value="<%= sheet %>" <%= sheet === defaultSheet ? 'checked' : '' %>>
+              <span>
+                <strong><%= sheet %></strong>
+                <% if (sheet.toLowerCase() === 'clients') { %><small>Feuille principale détectée</small><% } %>
+                <% if (sheet.toLowerCase() === 'contacts') { %><small>Contacts supplémentaires</small><% } %>
+              </span>
+            </label>
+          <% } %>
+        </div>
+      <% } %>
+
+      <div class="form-section__head form-section__head--spaced">
+        <h2>Clients existants</h2>
+        <p>Que faire des clients déjà enregistrés ?</p>
+      </div>
+
+      <div class="sheet-options">
+        <label class="sheet-option">
+          <input type="radio" name="mode" value="append" checked>
+          <span>
+            <strong>Ajouter</strong>
+            <small>Conserve les clients existants et ajoute ceux du fichier.</small>
+          </span>
+        </label>
+        <label class="sheet-option">
+          <input type="radio" name="mode" value="replace">
+          <span>
+            <strong>Remplacer tout le fichier client</strong>
+            <small>Supprime d'abord tous les clients, contacts et interventions liés.</small>
+          </span>
+        </label>
+      </div>
+
+      <label class="checkbox confirm-replace">
+        <input type="checkbox" name="confirm_replace" value="on">
+        <span>
+          <strong>Je confirme la suppression des clients existants</strong>
+          <small>À cocher uniquement si tu choisis « Remplacer ». Un export XLSX est conseillé avant.</small>
+        </span>
+      </label>
+
+      <div class="form-actions">
+        <button class="btn btn--primary" type="submit">Importer</button>
+      </div>
+    </form>
+  </section>
+
+  <aside class="stack">
+    <section class="panel">
+      <div class="panel__head panel__head--tight">
+        <div><h2>À savoir</h2><p>Comment l'import lit le fichier.</p></div>
+      </div>
+      <ul class="bullet-list">
+        <li>La feuille choisie doit contenir au moins une colonne « Nom du client ».</li>
+        <li>Les colonnes du dossier historique et du format Greenflore sont reconnues.</li>
+        <li>Une feuille « Contacts » du même classeur est rattachée automatiquement.</li>
+        <li>Le mode « Remplacer » est exécuté dans la même transaction que l'import : en cas d'erreur, rien n'est supprimé.</li>
+      </ul>
+
+      <form method="post" action="/clients/import/<%= token %>/cancel" class="cancel-import">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <button class="btn btn--ghost btn--sm btn--block" type="submit">Abandonner cet import</button>
+      </form>
+    </section>
+  </aside>
+</div>
+
+<%- include('../partials/foot') %>

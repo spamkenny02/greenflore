@@ -1,0 +1,174 @@
+<%- include('../partials/head') %>
+
+<header class="page-head">
+  <div>
+    <p class="eyebrow">Fichier client</p>
+    <h1>Clients</h1>
+    <p class="page-sub">Coordonnées, contrats et historique d'intervention, centralisés.</p>
+  </div>
+  <div class="page-actions">
+    <% if (canEdit) { %>
+      <a class="btn btn--ghost" href="/clients/import">Importer</a>
+    <% } %>
+    <a class="btn btn--ghost" href="/clients/export.xlsx">Exporter XLSX</a>
+    <% if (canEdit) { %>
+      <a class="btn btn--primary" href="/clients/new"><span aria-hidden="true">+</span> Nouveau client</a>
+    <% } %>
+  </div>
+</header>
+
+<form class="filter-bar" method="get" action="/clients">
+  <label class="search">
+    <span class="search__icon" aria-hidden="true">⌕</span>
+    <input type="search" name="q" value="<%= search %>" placeholder="Rechercher un nom, une société, un n° client, une ville, un e-mail…">
+  </label>
+  <select name="kind" data-auto-submit aria-label="Filtrer par type de client">
+    <option value="">Tous les types</option>
+    <option value="particulier" <%= kind === 'particulier' ? 'selected' : '' %>>Particuliers</option>
+    <option value="entreprise" <%= kind === 'entreprise' ? 'selected' : '' %>>Entreprises</option>
+    <option value="copropriete" <%= kind === 'copropriete' ? 'selected' : '' %>>Copropriétés</option>
+    <option value="institution" <%= kind === 'institution' ? 'selected' : '' %>>Institutions</option>
+  </select>
+  <button class="btn btn--ghost" type="submit">Rechercher</button>
+  <% if (search || kind) { %>
+    <a class="btn btn--ghost btn--sm" href="/clients">Réinitialiser</a>
+  <% } %>
+</form>
+
+<% if (clients.length >= 2 && canEdit) { %>
+  <form
+    id="merge-form"
+    method="post"
+    action="/clients/merge"
+    class="panel merge-toolbar"
+    data-merge-form
+    data-confirm-merge="Fusionner les clients sélectionnés ? Les doublons seront supprimés définitivement."
+    data-confirm-delete="Supprimer les clients sélectionnés ? Leurs contacts et interventions seront aussi supprimés."
+  >
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <div class="merge-toolbar__info">
+      <strong>Fusionner ou supprimer des doublons</strong>
+      <span>Coche un ou plusieurs clients, puis fusionne (2 minimum) ou supprime la sélection.</span>
+    </div>
+    <div class="merge-toolbar__controls">
+      <select name="keeper_id" data-merge-keeper aria-label="Client à conserver">
+        <option value="">Client à conserver…</option>
+        <% for (const client of clients) { %>
+          <option value="<%= client.id %>"><%= client.name %></option>
+        <% } %>
+      </select>
+      <button class="btn btn--primary btn--sm" type="submit" formaction="/clients/merge" data-action="merge" data-merge-submit>Fusionner</button>
+      <button class="btn btn--danger btn--sm" type="submit" formaction="/clients/delete-selection" data-action="delete" data-merge-delete>Supprimer</button>
+      <span class="merge-toolbar__count" data-merge-count>0 sélectionné</span>
+    </div>
+  </form>
+<% } %>
+
+<section class="panel panel--flush">
+  <div class="panel__head">
+    <div>
+      <h2><%= clients.length %> client<%= clients.length > 1 ? 's' : '' %></h2>
+      <p><%= search ? `Résultats pour « ${search} »` : 'Classés par nom d’usage.' %></p>
+    </div>
+  </div>
+
+  <% if (clients.length === 0) { %>
+    <div class="empty">
+      <div class="empty__icon" aria-hidden="true">◌</div>
+      <h3><%= search ? 'Aucun résultat' : 'Le fichier client est vide' %></h3>
+      <p><%= search ? 'Essaie une autre recherche.' : 'Ajoute ton premier client ou importe ton dossier existant.' %></p>
+      <div class="empty__actions">
+        <a class="btn btn--primary btn--sm" href="/clients/new">Ajouter un client</a>
+        <a class="btn btn--ghost btn--sm" href="/clients/import">Importer un fichier</a>
+      </div>
+    </div>
+  <% } else { %>
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th class="table__check">
+              <input type="checkbox" data-client-check-all aria-label="Tout sélectionner">
+            </th>
+            <th>Client</th>
+            <th>Type</th>
+            <th>Ville</th>
+            <th>Contact</th>
+            <th class="table__num">Interv.</th>
+            <th class="table__actions">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% for (const client of clients) { %>
+            <tr>
+              <td class="table__check">
+                <input
+                  type="checkbox"
+                  name="client_ids"
+                  value="<%= client.id %>"
+                  form="merge-form"
+                  data-client-checkbox
+                  data-client-label="<%= client.name %>"
+                  aria-label="Sélectionner <%= client.name %>"
+                >
+              </td>
+              <td>
+                <a class="cell-person" href="/clients/<%= client.id %>">
+                  <span class="avatar" aria-hidden="true"><%= (client.display_name || client.name).slice(0, 1).toUpperCase() %></span>
+                  <span class="cell-person__text">
+                    <strong><%= client.name %></strong>
+                    <small>
+                      <% if (client.display_name) { %>
+                        Nom Greenflore : <%= client.display_name %>
+                      <% } else if (client.company) { %>
+                        <%= client.company %>
+                      <% } else { %>
+                        <%= client.contact_name || 'Sans contact' %>
+                      <% } %>
+                    </small>
+                  </span>
+                </a>
+              </td>
+              <td>
+                <span class="badge badge--<%= kindMeta[client.kind].tone %>"><%= kindMeta[client.kind].label %></span>
+              </td>
+              <td class="table__muted">
+                <% if (client.city) { %>
+                  <span><%= client.postal_code ? client.postal_code + ' ' : '' %><%= client.city %></span>
+                <% } else { %>—<% } %>
+              </td>
+              <td class="table__muted table__contacts">
+                <% const extraContacts = contactsByClient[client.id] || []; %>
+                <% if (client.contact_name || client.phone || client.email) { %>
+                  <span class="contact-line">
+                    <strong><%= client.contact_name || 'Contact principal' %></strong>
+                    <% if (client.phone) { %><small><%= client.phone %></small><% } %>
+                    <% if (client.email) { %><small><%= client.email %></small><% } %>
+                  </span>
+                <% } %>
+                <% for (const contact of extraContacts) { %>
+                  <span class="contact-line">
+                    <strong><%= contact.name %></strong>
+                    <% if (contact.role) { %><small><%= contact.role %></small><% } %>
+                    <% if (contact.phone) { %><small><%= contact.phone %></small><% } %>
+                    <% if (contact.email) { %><small><%= contact.email %></small><% } %>
+                  </span>
+                <% } %>
+                <% if (!client.contact_name && !client.phone && !client.email && extraContacts.length === 0) { %>—<% } %>
+              </td>
+              <td class="table__num"><span class="pill"><%= client.intervention_count || 0 %></span></td>
+              <td class="table__actions">
+                <a class="btn btn--ghost btn--xs" href="/clients/<%= client.id %>">Voir</a>
+                <% if (canEdit) { %>
+                  <a class="btn btn--ghost btn--xs" href="/clients/<%= client.id %>/edit">Modifier</a>
+                <% } %>
+              </td>
+            </tr>
+          <% } %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+</section>
+
+<%- include('../partials/foot') %>

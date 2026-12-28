@@ -1,0 +1,347 @@
+<%- include('../partials/head') %>
+<%
+  const phase = phaseMeta[intervention.phase] ?? phaseMeta.premier;
+  const detailKnown = intervention.checklist.filter((item) => workTypes.includes(item.label));
+  const detailOther = intervention.checklist.filter((item) => !workTypes.includes(item.label));
+  const clientAddress = [client?.address, client?.postal_code, client?.city].filter(Boolean).join(' · ');
+  const mapsAddress = intervention.address || clientAddress;
+  const mapsUrl = mapsAddress
+    ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapsAddress)}`
+    : null;
+%>
+
+<header class="page-head no-print">
+  <div>
+    <p class="eyebrow">Fiche d'intervention · #<%= intervention.id %></p>
+    <h1><%= intervention.title %></h1>
+    <p class="page-sub"><%= formatDate(intervention.scheduled_at) %> · <%= formatTime(intervention.scheduled_at) %> · <%= humanDuration(intervention.duration_min) %></p>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn--ghost" href="/planning">Planning</a>
+    <a class="btn btn--ghost" href="<%= googleCalendarUrl(intervention) %>" target="_blank" rel="noreferrer noopener">Google Agenda ↗</a>
+    <a class="btn btn--ghost" href="/interventions/<%= intervention.id %>/export.ics">ICS</a>
+    <button class="btn btn--ghost" type="button" data-print>Imprimer</button>
+    <% if (canEdit) { %>
+      <a class="btn btn--primary" href="/interventions/<%= intervention.id %>/edit">Modifier</a>
+    <% } %>
+  </div>
+</header>
+
+<article class="sheet" aria-label="Fiche d'intervention n° <%= intervention.id %>">
+  <header class="sheet__head">
+    <div class="sheet__brand">
+      <strong class="sheet__logo">GREENFLORE</strong>
+      <span><%= company.address %></span>
+      <span><%= company.postalCode %> <%= company.city %></span>
+      <span>Tél : <%= company.phone %></span>
+      <span><%= company.email %> · <%= company.website %></span>
+    </div>
+    <div class="sheet__number">
+      <span class="sheet-label">Fiche d'intervention n°</span>
+      <strong><%= intervention.id %></strong>
+    </div>
+  </header>
+
+  <section class="sheet__client-row">
+    <div class="sheet__client">
+      <span class="sheet-label">Nom et adresse du client</span>
+      <strong><%= client?.name || intervention.client_name %></strong>
+      <% if (client?.display_name) { %><span>Nom Greenflore : <%= client.display_name %></span><% } %>
+      <% if (clientAddress) { %><span><%= clientAddress %></span><% } %>
+      <% if (client?.phone) { %><span><%= client.phone %></span><% } %>
+    </div>
+    <div class="sheet__phase">
+      <span class="sheet-label">Phase</span>
+      <div class="phase-boxes">
+        <% for (const key of ['premier', 'suite', 'fin']) { %>
+          <span class="phase <%= intervention.phase === key ? 'is-checked' : '' %>"><%= phaseMeta[key]?.short ?? key %></span>
+        <% } %>
+      </div>
+    </div>
+  </section>
+
+  <section class="sheet__grid">
+    <div>
+      <span class="sheet-label">Date intervention</span>
+      <strong><%= formatDateShort(intervention.scheduled_at) %> · <%= formatTime(intervention.scheduled_at) %></strong>
+    </div>
+    <div>
+      <span class="sheet-label">Heure d'arrivée</span>
+      <strong><%= intervention.arrival_time ? intervention.arrival_time.replace(':', ' h ') : '—' %></strong>
+    </div>
+    <div>
+      <span class="sheet-label">Heure de départ</span>
+      <strong><%= intervention.departure_time ? intervention.departure_time.replace(':', ' h ') : '—' %></strong>
+    </div>
+    <div>
+      <span class="sheet-label">Nom des intervenants</span>
+      <strong><%= intervention.workers || '—' %></strong>
+    </div>
+    <div>
+      <span class="sheet-label">Responsable</span>
+      <strong><%= intervention.assigned_employee_name || intervention.responsible_name || '—' %></strong>
+    </div>
+    <div class="sheet__grid-wide">
+      <span class="sheet-label">Objectif de travail</span>
+      <strong><%= intervention.objective || '—' %></strong>
+    </div>
+    <div class="sheet__grid-wide">
+      <span class="sheet-label">Adresse d'intervention</span>
+      <strong>
+        <% if (mapsUrl) { %>
+          <a class="sheet-map-link" href="<%= mapsUrl %>" target="_blank" rel="noreferrer noopener">📍 <%= mapsAddress %></a>
+        <% } else { %>—<% } %>
+      </strong>
+    </div>
+  </section>
+
+  <section class="sheet__detail">
+    <div class="sheet__detail-col">
+      <h3>Détail</h3>
+      <ul class="sheet-checks">
+        <% for (const work of workTypes) { %>
+          <%
+            const item = intervention.checklist.find((entry) => entry.label === work);
+            const state = item?.done ? 'is-checked' : item ? 'is-planned' : '';
+          %>
+          <li><span class="box <%= state %>"></span><%= work %></li>
+        <% } %>
+        <% for (const item of detailOther) { %>
+          <li><span class="box <%= item.done ? 'is-checked' : 'is-planned' %>"></span><%= item.label %></li>
+        <% } %>
+      </ul>
+      <% if (detailKnown.length === 0 && detailOther.length === 0) { %>
+        <p class="sheet-muted">Aucune prestation renseignée.</p>
+      <% } %>
+    </div>
+
+    <div class="sheet__detail-col sheet__detail-col--wide">
+      <h3>Description de l'intervention</h3>
+      <p class="sheet-lines"><%= intervention.description || '' %></p>
+      <h3>Observations</h3>
+      <p class="sheet-lines"><%= intervention.observations || '' %></p>
+    </div>
+  </section>
+
+  <% for (const section of sheetConfig.sections) { %>
+    <section class="sheet__custom">
+      <h3><%= section.title %></h3>
+      <% if (section.description) { %><p class="sheet-muted"><%= section.description %></p><% } %>
+      <dl class="sheet-custom-grid">
+        <% for (const field of section.fields) { const value = intervention.custom_fields[field.id]; %>
+          <div>
+            <dt><%= field.label %></dt>
+            <dd>
+              <% if (field.type === 'checkbox') { %>
+                <span class="box <%= value === true ? 'is-checked' : '' %>"></span>
+              <% } else { %>
+                <%= typeof value === 'string' && value ? value : '—' %>
+              <% } %>
+            </dd>
+          </div>
+        <% } %>
+      </dl>
+    </section>
+  <% } %>
+
+  <footer class="sheet__foot">
+    <div class="sheet__sign">
+      <span class="sheet-label">Fait à</span>
+      <strong><%= intervention.done_at || '' %></strong>
+      <span class="sheet-label">Le</span>
+      <strong><%= intervention.done_on ? formatDateShort(intervention.done_on) : '' %></strong>
+    </div>
+
+    <div class="sheet__sign">
+      <span class="sheet-label">Signature du responsable de l'intervention</span>
+      <div class="sheet__signature">
+        <% if (intervention.responsible_signature) { %>
+          <img src="<%= intervention.responsible_signature %>" alt="Signature du responsable">
+        <% } %>
+      </div>
+      <span>Nom : <strong><%= intervention.responsible_name || '' %></strong></span>
+    </div>
+
+    <div class="sheet__sign">
+      <span class="sheet-label">Signature du client</span>
+      <div class="sheet__signature">
+        <% if (intervention.client_signature) { %>
+          <img src="<%= intervention.client_signature %>" alt="Signature du client">
+        <% } %>
+      </div>
+    </div>
+  </footer>
+
+  <p class="sheet__legend">Fiche blanche : Client · Fiche rose : Comptabilité · Fiche verte/bleue : bureau de chantier</p>
+</article>
+
+<div class="detail-grid no-print">
+  <section class="panel">
+    <div class="panel__head">
+      <div>
+        <h2>Points de la checklist</h2>
+        <p>Coche les prestations réalisées : la fiche se met à jour.</p>
+      </div>
+      <span class="badge badge--<%= statusMeta[intervention.status].tone %>"><%= statusMeta[intervention.status].label %></span>
+    </div>
+
+    <% if (intervention.checklist.length === 0) { %>
+      <div class="empty empty--compact">
+        <p>Aucun point pour cette intervention.</p>
+        <a class="btn btn--ghost btn--sm" href="/interventions/<%= intervention.id %>/edit">Ajouter des prestations</a>
+      </div>
+    <% } else { %>
+      <ul class="checklist">
+        <% intervention.checklist.forEach((item, index) => { %>
+          <li class="checklist__item <%= item.done ? 'is-done' : '' %>">
+            <% if (canEdit) { %>
+              <form method="post" action="/interventions/<%= intervention.id %>/checklist">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                <input type="hidden" name="index" value="<%= index %>">
+                <button class="check-toggle" type="submit" aria-label="<%= item.done ? 'Décocher' : 'Cocher' %> : <%= item.label %>"><%= item.done ? '✓' : '' %></button>
+              </form>
+            <% } else { %>
+              <span class="check-toggle" aria-hidden="true"><%= item.done ? '✓' : '' %></span>
+            <% } %>
+            <span><%= item.label %></span>
+          </li>
+        <% }) %>
+      </ul>
+    <% } %>
+  </section>
+
+  <aside class="stack">
+    <% if (canEdit) { %>
+    <section class="panel">
+      <div class="panel__head panel__head--tight">
+        <div><h2>Statut</h2><p>Faire avancer l'intervention.</p></div>
+      </div>
+      <div class="status-actions">
+        <% for (const status of ['planned', 'done', 'cancelled']) { %>
+          <% if (status !== intervention.status) { %>
+            <form method="post" action="/interventions/<%= intervention.id %>/status">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+              <input type="hidden" name="status" value="<%= status %>">
+              <button class="btn btn--ghost btn--sm btn--block" type="submit">Marquer comme <%= statusMeta[status].label.toLowerCase() %></button>
+            </form>
+          <% } %>
+        <% } %>
+      </div>
+    </section>
+    <% } %>
+
+    <% if (canEdit) { %>
+    <section class="panel">
+      <div class="panel__head panel__head--tight">
+        <div><h2>Facturation</h2><p>Suivi administratif de l'intervention.</p></div>
+        <span class="badge badge--<%= billingMeta[intervention.billing_status].tone %>"><%= billingMeta[intervention.billing_status].label %></span>
+      </div>
+      <div class="status-actions">
+        <% if (intervention.billing_status !== 'to_invoice') { %>
+          <form method="post" action="/interventions/<%= intervention.id %>/billing">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <input type="hidden" name="billing_status" value="to_invoice">
+            <button class="btn btn--ghost btn--sm btn--block" type="submit">Marquer « à facturer »</button>
+          </form>
+        <% } %>
+        <% if (intervention.billing_status !== 'paid') { %>
+          <form method="post" action="/interventions/<%= intervention.id %>/billing">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <input type="hidden" name="billing_status" value="paid">
+            <button class="btn btn--ghost btn--sm btn--block" type="submit">Marquer « payé par le client »</button>
+          </form>
+        <% } %>
+        <% if (intervention.billing_status !== 'none') { %>
+          <form method="post" action="/interventions/<%= intervention.id %>/billing">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <input type="hidden" name="billing_status" value="none">
+            <button class="btn btn--ghost btn--sm btn--block" type="submit">Annuler le statut</button>
+          </form>
+        <% } %>
+      </div>
+    </section>
+    <% } %>
+
+    <% if (canSendEmail) { %>
+    <section class="panel">
+      <div class="panel__head panel__head--tight">
+        <div><h2>Envoyer au client</h2><p>Transmet la fiche par e-mail.</p></div>
+      </div>
+      <% if (intervention.sent_at) { %>
+        <p class="hint">Dernier envoi : <%= formatDateTime(intervention.sent_at) %>.</p>
+      <% } %>
+      <% if (!client?.email) { %>
+        <p class="hint">Aucun e-mail renseigné sur la fiche client.</p>
+      <% } else if (!mailConfigured) { %>
+        <p class="hint">SMTP non configuré : renseigne la section « mail » de <code>config/app.yaml</code>.</p>
+      <% } else { %>
+        <form method="post" action="/interventions/<%= intervention.id %>/send" data-confirm="Envoyer la fiche à <%= client.email %> ?">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <button class="btn btn--ghost btn--sm btn--block" type="submit">Envoyer à <%= client.email %></button>
+        </form>
+      <% } %>
+    </section>
+    <% } %>
+
+    <% if (canEdit) { %>
+    <section class="panel panel--danger">
+      <div class="panel__head panel__head--tight">
+        <div><h2>Zone sensible</h2><p>La suppression est définitive.</p></div>
+      </div>
+      <form method="post" action="/interventions/<%= intervention.id %>/delete" data-confirm="Supprimer définitivement cette intervention ?">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <button class="btn btn--danger btn--block" type="submit">Supprimer l'intervention</button>
+      </form>
+    </section>
+    <% } %>
+  </aside>
+</div>
+
+<section class="panel no-print" id="photos">
+  <div class="panel__head">
+    <div>
+      <h2>Photos du compte rendu</h2>
+      <p><%= photos.length %> photo<%= photos.length > 1 ? 's' : '' %> jointe<%= photos.length > 1 ? 's' : '' %>.</p>
+    </div>
+  </div>
+
+  <% if (photos.length === 0) { %>
+    <div class="empty empty--compact"><p>Aucune photo pour l'instant.</p></div>
+  <% } else { %>
+    <div class="photo-grid">
+      <% for (const photo of photos) { %>
+        <figure class="photo-card">
+          <a href="/interventions/<%= intervention.id %>/photos/<%= photo.id %>" target="_blank" rel="noreferrer noopener">
+            <img src="/interventions/<%= intervention.id %>/photos/<%= photo.id %>" alt="<%= photo.original_name %>" loading="lazy">
+          </a>
+          <figcaption>
+            <span title="<%= photo.original_name %>"><%= photo.original_name %></span>
+            <% if (canEdit) { %>
+              <form method="post" action="/interventions/<%= intervention.id %>/photos/<%= photo.id %>/delete" data-confirm="Supprimer cette photo ?">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                <button class="icon-btn icon-btn--danger" type="submit" aria-label="Supprimer la photo">×</button>
+              </form>
+            <% } %>
+          </figcaption>
+        </figure>
+      <% } %>
+    </div>
+  <% } %>
+
+  <% if (canEdit) { %>
+    <form method="post" action="/interventions/<%= intervention.id %>/photos" enctype="multipart/form-data" class="photo-upload">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <label class="file-drop file-drop--compact">
+        <span class="file-drop__icon" aria-hidden="true">＋</span>
+        <strong>Ajouter des photos</strong>
+        <span class="file-drop__hint">JPEG, PNG ou WebP · 8 Mo max par photo</span>
+        <input type="file" name="photos" accept="image/jpeg,image/png,image/webp" multiple>
+      </label>
+      <div class="form-actions">
+        <button class="btn btn--primary btn--sm" type="submit">Téléverser</button>
+      </div>
+    </form>
+  <% } %>
+</section>
+
+<%- include('../partials/foot') %>

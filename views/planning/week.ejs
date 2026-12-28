@@ -1,0 +1,341 @@
+<%- include('../partials/head') %>
+
+<header class="page-head">
+  <div>
+    <p class="eyebrow">Planning</p>
+    <h1>Agenda des interventions</h1>
+    <p class="page-sub"><%= week.label %> · <%= planning.totalEvents %> rendez-vous.</p>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn--ghost" href="/planning?view=month&month=<%= week.key.slice(0, 7) %>">Vue mois</a>
+    <a class="btn btn--ghost" href="/planning.ics?week=<%= week.key %>">Exporter (.ics)</a>
+    <% if (canEdit) { %>
+      <a class="btn btn--primary" href="/interventions/new"><span aria-hidden="true">+</span> Planifier</a>
+    <% } %>
+  </div>
+</header>
+
+<div class="planning-toolbar">
+  <div class="month-nav">
+    <a class="btn btn--icon" href="/planning?week=<%= week.prev %>" aria-label="Semaine précédente">←</a>
+    <a class="btn btn--ghost btn--sm" href="/planning">Aujourd'hui</a>
+    <a class="btn btn--icon" href="/planning?week=<%= week.next %>" aria-label="Semaine suivante">→</a>
+  </div>
+  <p class="planning-toolbar__count"><%= week.label %></p>
+  <% if (planning.legend.length > 0) { %>
+    <div class="week-legend" aria-label="Couleurs par intervenant">
+      <% for (const entry of planning.legend) { %>
+        <span class="week-legend__item">
+          <i class="week-legend__dot week-event--tone-<%= entry.tone %>"></i><%= entry.names.join(', ') %>
+        </span>
+      <% } %>
+    </div>
+  <% } %>
+</div>
+
+<div class="week-view panel panel--flush">
+  <div class="week-view__scroll">
+    <div
+      class="week-grid"
+      data-week-grid
+      data-start-hour="<%= planning.startHour %>"
+      data-end-hour="<%= planning.endHour %>"
+      data-can-edit="<%= canEdit ? '1' : '0' %>"
+      data-csrf="<%= csrfToken %>"
+    >
+      <div class="week-grid__head">
+        <div class="week-grid__corner"><span><%= config.timezone %></span></div>
+        <% for (const day of planning.days) { %>
+          <div class="week-grid__day <%= day.isToday ? 'is-today' : '' %>">
+            <span><%= day.weekdayShort %></span>
+            <strong><%= day.dayNumber %></strong>
+          </div>
+        <% } %>
+      </div>
+
+      <div class="week-grid__body">
+        <div class="week-grid__hours">
+          <% for (let hour = planning.startHour; hour <= planning.endHour; hour += 1) { %>
+            <div class="week-grid__hour"><span><%= String(hour).padStart(2, '0') %>:00</span></div>
+          <% } %>
+        </div>
+
+        <% for (const day of planning.days) { %>
+          <div class="week-grid__column <%= day.isToday ? 'is-today' : '' %>" data-day-column data-date="<%= day.key %>">
+            <% for (const block of blocksByDay[day.key] ?? []) { %>
+              <div
+                class="week-block week-block--<%= block.type %> week-event--<%= block.tone >= 0 ? `tone-${block.tone}` : 'none' %>"
+                data-block
+                data-start="<%= block.startMinutes %>"
+                data-end="<%= block.endMinutes %>"
+              >
+                <span><%= planningBlockMeta[block.type] ?? block.type %><%= block.reason ? ` (${block.reason})` : '' %><%= block.employeeName ? ` · ${block.employeeName}` : '' %> · <%= block.title %></span>
+                <% if (canEdit && canManageEmployee(block.employeeId)) { %>
+                  <button
+                    type="button"
+                    class="week-slot-menu"
+                    data-slot-actions
+                    data-kind="block"
+                    data-id="<%= block.id %>"
+                    data-title="<%= block.title %>"
+                    data-type="<%= block.type %>"
+                    data-reason="<%= block.reason ?? '' %>"
+                    data-employee="<%= block.employeeId ?? '' %>"
+                    data-start="<%= block.startsAtInput %>"
+                    data-end="<%= block.endsAtInput %>"
+                    data-notes="<%= block.notes ?? '' %>"
+                    data-update-url="/planning/blocks/<%= block.id %>"
+                    data-delete-url="/planning/blocks/<%= block.id %>/delete"
+                    aria-label="Actions sur <%= block.title %>"
+                  >⋯</button>
+                <% } %>
+              </div>
+            <% } %>
+            <% for (const event of day.events) { %>
+              <article
+                class="week-event week-event--<%= event.tone >= 0 ? `tone-${event.tone}` : 'none' %> <%= event.item.status === 'cancelled' ? 'is-cancelled' : '' %>"
+                data-event
+                data-id="<%= event.item.id %>"
+                data-start="<%= event.startMinutes %>"
+                data-end="<%= event.endMinutes %>"
+                data-column="<%= event.column %>"
+                data-columns="<%= event.columns %>"
+              >
+                <a class="week-event__link" href="/interventions/<%= event.item.id %>" draggable="false">
+                  <strong class="week-event__title"><%= event.item.client_name %> - <%= event.item.title %></strong>
+                  <span class="week-event__time"><%= event.timeLabel %></span>
+                  <% if (event.item.assigned_employee_name || event.item.workers) { %>
+                    <span class="week-event__worker"><%= event.item.assigned_employee_name || event.item.workers %></span>
+                  <% } %>
+                </a>
+                <span class="week-event__grip" aria-hidden="true">⠿</span>
+                <% if (canEdit) { %>
+                  <button
+                    type="button"
+                    class="week-slot-menu week-slot-menu--event"
+                    data-slot-actions
+                    data-kind="intervention"
+                    data-id="<%= event.item.id %>"
+                    data-title="<%= event.item.title %>"
+                    data-edit-url="/interventions/<%= event.item.id %>/edit"
+                    data-delete-url="/interventions/<%= event.item.id %>/delete"
+                    aria-label="Actions sur <%= event.item.title %>"
+                  >⋯</button>
+                <% } %>
+                <span class="week-event__resize" data-resize aria-hidden="true"></span>
+              </article>
+            <% } %>
+          </div>
+        <% } %>
+      </div>
+    </div>
+  </div>
+</div>
+
+<% if (planning.totalEvents === 0) { %>
+  <div class="empty empty--compact">
+    <p>Aucune intervention cette semaine.</p>
+    <a class="btn btn--primary btn--sm" href="/interventions/new">Planifier une intervention</a>
+  </div>
+<% } %>
+
+<p class="hint week-hint"><%= canEdit ? "Glisse une carte pour la déplacer et tire la poignée du bas pour ajuster la durée (souris ou stylet). Sur mobile, touche une carte pour ouvrir la fiche." : "Touche une carte pour ouvrir la fiche." %></p>
+
+<div class="week-tools">
+  <details class="panel">
+    <summary>
+      Indisponibilités & déplacements professionnels
+      <span class="badge badge--neutral"><%= weekBlocks.length %></span>
+    </summary>
+
+    <div class="week-tools__body">
+      <% const blockEmployees = employees.filter((employee) => canManageEmployee(employee.id)); %>
+      <% if (canEdit && (isAdmin || blockEmployees.length > 0)) { %>
+        <form method="post" action="/planning/blocks" class="form">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <div class="form-grid">
+            <label class="field">
+              <span class="field__label">Collaborateur</span>
+              <select name="employee_id">
+                <% if (isAdmin) { %><option value="">Non précisé</option><% } %>
+                <% for (const employee of blockEmployees) { %>
+                  <option value="<%= employee.id %>"><%= employee.name %></option>
+                <% } %>
+              </select>
+            </label>
+
+            <label class="field">
+              <span class="field__label">Type</span>
+              <select name="type">
+                <% for (const [key, label] of Object.entries(planningBlockMeta)) { %>
+                  <option value="<%= key %>" <%= blockForm.type === key ? 'selected' : '' %>><%= label %></option>
+                <% } %>
+              </select>
+            </label>
+
+            <label class="field">
+              <span class="field__label">Motif (indisponibilité)</span>
+              <select name="reason">
+                <option value="">—</option>
+                <option value="maladie">Maladie</option>
+                <option value="absence">Absence</option>
+                <option value="vacances">Vacances</option>
+                <option value="autre">Autre</option>
+              </select>
+            </label>
+
+            <label class="field field--span2">
+              <span class="field__label">Libellé</span>
+              <input type="text" name="title" value="<%= blockForm.title %>" maxlength="120" required placeholder="Ex. Formation, achat de fournitures, indisponibilité…">
+            </label>
+
+            <label class="field">
+              <span class="field__label">Début</span>
+              <input type="datetime-local" name="starts_at" value="<%= blockForm.startsAt %>" step="900" required>
+            </label>
+
+            <label class="field">
+              <span class="field__label">Fin</span>
+              <input type="datetime-local" name="ends_at" value="<%= blockForm.endsAt %>" step="900" required>
+            </label>
+
+            <label class="field field--span2">
+              <span class="field__label">Notes</span>
+              <textarea name="notes" rows="2" maxlength="1000"><%= blockForm.notes %></textarea>
+            </label>
+          </div>
+          <div class="form-actions">
+            <button class="btn btn--primary btn--sm" type="submit">Ajouter au planning</button>
+          </div>
+        </form>
+
+        <form method="post" action="/planning/vacations" class="form vacation-form">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <div class="form-section__head form-section__head--spaced">
+            <h3>Poser des vacances</h3>
+            <p>Les créneaux de ce collaborateur seront bloqués sur la période.</p>
+          </div>
+          <div class="form-grid">
+            <label class="field">
+              <span class="field__label">Collaborateur</span>
+              <select name="employee_id">
+                <% if (isAdmin) { %><option value="">Toute l'équipe</option><% } %>
+                <% for (const employee of blockEmployees) { %>
+                  <option value="<%= employee.id %>"><%= employee.name %></option>
+                <% } %>
+              </select>
+            </label>
+
+            <label class="field">
+              <span class="field__label">Du</span>
+              <input type="date" name="start_date" required>
+            </label>
+
+            <label class="field">
+              <span class="field__label">Au</span>
+              <input type="date" name="end_date" required>
+            </label>
+
+            <label class="field field--span2">
+              <span class="field__label">Précision</span>
+              <input type="text" name="notes" maxlength="120" placeholder="Ex. congés d'été">
+            </label>
+          </div>
+          <div class="form-actions">
+            <button class="btn btn--ghost btn--sm" type="submit">Poser les vacances</button>
+          </div>
+        </form>
+      <% } %>
+
+      <% if (weekBlocks.length > 0) { %>
+        <ul class="block-list">
+          <% for (const block of weekBlocks) { %>
+            <li>
+              <div>
+                <strong><%= block.title %></strong>
+                <small>
+                  <%= planningBlockMeta[block.type] ?? block.type %>
+                  · <%= formatDateTime(block.starts_at) %> → <%= formatDateTime(block.ends_at) %>
+                  <%= block.employee_name ? ` · ${block.employee_name}` : '' %>
+                </small>
+              </div>
+              <% if (canEdit && canManageEmployee(block.employee_id)) { %>
+                <form method="post" action="/planning/blocks/<%= block.id %>/delete" data-confirm="Supprimer cet événement du planning ?">
+                  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                  <input type="hidden" name="week" value="<%= week.key %>">
+                  <button class="btn btn--danger btn--xs" type="submit">Supprimer</button>
+                </form>
+              <% } %>
+            </li>
+          <% } %>
+        </ul>
+      <% } %>
+    </div>
+  </details>
+</div>
+
+<dialog class="slot-dialog" data-slot-dialog>
+  <div class="slot-dialog__head">
+    <strong data-slot-title>Plage horaire</strong>
+    <button type="button" class="icon-btn" data-slot-close aria-label="Fermer">×</button>
+  </div>
+
+  <div class="slot-dialog__menu">
+    <a class="btn btn--ghost btn--sm" href="#" data-slot-edit-link>✎ Modifier</a>
+    <button type="button" class="btn btn--ghost btn--sm" data-slot-edit-block hidden>✎ Modifier</button>
+    <form method="post" action="#" data-slot-delete-form data-confirm="Supprimer cette plage horaire ?">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <input type="hidden" name="week" value="<%= week.key %>">
+      <button class="btn btn--danger btn--sm" type="submit">🗑 Supprimer</button>
+    </form>
+  </div>
+
+  <form method="post" action="#" class="slot-dialog__edit" data-slot-block-form hidden>
+    <div class="form-grid">
+      <label class="field">
+        <span class="field__label">Collaborateur</span>
+        <select name="employee_id">
+          <% if (isAdmin) { %><option value="">Non précisé</option><% } %>
+          <% for (const employee of employees.filter((entry) => canManageEmployee(entry.id))) { %><option value="<%= employee.id %>"><%= employee.name %></option><% } %>
+        </select>
+      </label>
+      <label class="field">
+        <span class="field__label">Type</span>
+        <select name="type">
+          <% for (const [key, label] of Object.entries(planningBlockMeta)) { %><option value="<%= key %>"><%= label %></option><% } %>
+        </select>
+      </label>
+      <label class="field">
+        <span class="field__label">Motif</span>
+        <select name="reason">
+          <option value="">—</option>
+          <option value="maladie">Maladie</option>
+          <option value="absence">Absence</option>
+          <option value="vacances">Vacances</option>
+          <option value="autre">Autre</option>
+        </select>
+      </label>
+      <label class="field">
+        <span class="field__label">Libellé</span>
+        <input type="text" name="title" maxlength="120" required>
+      </label>
+      <label class="field">
+        <span class="field__label">Début</span>
+        <input type="datetime-local" name="starts_at" step="900" required>
+      </label>
+      <label class="field">
+        <span class="field__label">Fin</span>
+        <input type="datetime-local" name="ends_at" step="900" required>
+      </label>
+      <label class="field field--span2">
+        <span class="field__label">Notes</span>
+        <textarea name="notes" rows="2" maxlength="1000"></textarea>
+      </label>
+    </div>
+    <div class="form-actions">
+      <button class="btn btn--primary btn--sm" type="submit">Enregistrer</button>
+    </div>
+  </form>
+</dialog>
+
+<%- include('../partials/foot') %>

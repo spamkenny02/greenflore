@@ -1,0 +1,8 @@
+node_modules
+dist
+data
+config/app.yaml
+.env
+.git
+*.log
+test

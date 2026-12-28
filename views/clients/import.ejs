@@ -1,0 +1,63 @@
+<%- include('../partials/head') %>
+
+<header class="page-head">
+  <div>
+    <p class="eyebrow">Fichier client</p>
+    <h1>Importer un fichier</h1>
+    <p class="page-sub">Charge ton dossier clients existant en XLSX, XLSM ou CSV.</p>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn--ghost" href="/clients">Retour aux clients</a>
+    <a class="btn btn--ghost" href="/clients/export.xlsx">Voir le format exporté</a>
+  </div>
+</header>
+
+<div class="detail-grid">
+  <section class="panel">
+    <div class="panel__head panel__head--tight">
+      <div><h2>Choisir un fichier</h2><p>10 Mo maximum.</p></div>
+    </div>
+
+    <form method="post" action="/clients/import" enctype="multipart/form-data" class="import-form">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <label class="file-drop">
+        <span class="file-drop__icon" aria-hidden="true">↥</span>
+        <strong>Fichier clients</strong>
+        <span class="file-drop__hint">.xlsx · .xlsm · .csv</span>
+        <input type="file" name="file" accept=".xlsx,.xlsm,.csv" required>
+      </label>
+      <div class="form-actions">
+        <button class="btn btn--primary" type="submit">Importer</button>
+      </div>
+    </form>
+  </section>
+
+  <aside class="stack">
+    <section class="panel">
+      <div class="panel__head panel__head--tight">
+        <div><h2>Formats reconnus</h2><p>Deux façons d'écrire les colonnes.</p></div>
+      </div>
+      <ol class="steps">
+        <li><strong>Format Greenflore :</strong> le classeur exporté depuis l'application (feuilles « Clients » et « Contacts »).</li>
+        <li><strong>Ancien dossier clients :</strong> les en-têtes d'origine (« N° », « Nom du client », « Montant mensuelle HT », « Ville », « Contact »…). Le CSV avec point-virgule est accepté tel quel.</li>
+        <li>Les lignes de contact sans nom de client sont rattachées au client précédent.</li>
+      </ol>
+    </section>
+
+    <section class="panel panel--warning">
+      <div class="panel__head panel__head--tight">
+        <div><h2>À savoir</h2></div>
+      </div>
+      <ul class="bullet-list">
+        <li>L'import <strong>ajoute</strong> les clients : réimporter le même fichier créera des doublons.</li>
+        <li>Après l'envoi, une page de confirmation permet de choisir la feuille XLSX et d'ajouter ou de remplacer la base existante.</li>
+        <li>La colonne « Nom du client » est obligatoire pour créer une fiche.</li>
+        <li>Les montants, dates, durées (« 4h », « 1,5h ») et villes « 93370 MONTFERMEIL » sont normalisés automatiquement.</li>
+        <li>Les valeurs vides, « NR » et « - € » sont considérées comme absentes.</li>
+        <li>Un résumé s'affiche après l'import ; les avertissements détaillés sont dans les logs du serveur.</li>
+      </ul>
+    </section>
+  </aside>
+</div>
+
+<%- include('../partials/foot') %>
