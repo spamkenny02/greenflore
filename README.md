@@ -2,7 +2,9 @@
 
 Application web de gestion pour **Greenflore**, société d'entretien de jardin : **fichier client**, **planning** exportable vers Google Agenda et **fiches d'intervention personnalisables**. TypeScript, Express + EJS, SQLite, configuration externalisée et déploiement Docker.
 
-Le projet est un **squelette complet et fonctionnel** : authentification, CRUD, planning mensuel, export iCalendar, checklist, Docker et tests sont déjà en place. Il reste volontairement simple pour être étendu facilement.
+Le projet est une **application complète et fonctionnelle** : authentification, fichier client avec import/export XLSX, agenda hebdomadaire et mensuel, fiches/compte-rendus d'intervention, photos, facturation, envoi d'e-mails, administration des équipes et véhicules, gestion fine des droits, Docker et tests.
+
+> **Ce README est aussi le dossier de reprise** : la dernière section « [Reprise et reconstruction de A à Z](#reprise-et-reconstruction-de-a--z) » contient tout le contexte métier, les décisions, le schéma complet, les routes, les contraintes de déploiement et la checklist pour qu'un nouveau développeur ou un LLM recrée le projet de zéro.
 
 ---
 
@@ -23,6 +25,7 @@ Le projet est un **squelette complet et fonctionnel** : authentification, CRUD, 
 - [Développement et tests](#développement-et-tests)
 - [Mise en production](#mise-en-production)
 - [Dépannage](#dépannage)
+- [Reprise et reconstruction de A à Z](#reprise-et-reconstruction-de-a--z)
 
 ---
 
@@ -376,24 +379,51 @@ La fiche affichée et le formulaire sont générés à partir de la configuratio
 
 ```text
 src/
-  config.ts           chargement YAML + surcharges d'environnement
-  context.ts          base, repositories, services
-  db/database.ts      connexion SQLite et migrations
-  repositories/       clients, contacts, interventions, audit
-  services/           calendrier (ICS + liens Google), import/export XLSX
-  util/               dates, checklist, texte, statuts, normalisation des données
+  index.ts            point d'entrée : chargement config, contexte, démarrage HTTP
+  config.ts           chargement YAML + surcharges d'environnement, validation Zod
+  context.ts          fabrique de la base, des repositories et des services
+  types.ts            types métier (Client, Intervention, Employee, Vehicle, PlanningBlock…)
+  validation.ts       schémas Zod de toutes les entrées
+  errors.ts           AppError et conversion des messages
+  logger.ts           journalisation horodatée
+  db/database.ts      connexion SQLite (WAL) et migrations 001 → 012
+  repositories/
+    client-repository.ts, client-contact-repository.ts, intervention-repository.ts,
+    intervention-photo-repository.ts, employee-repository.ts, vehicle-repository.ts,
+    planning-block-repository.ts, user-repository.ts, audit-repository.ts
+  services/
+    calendar-service.ts       génération ICS + liens Google Agenda
+    client-xlsx.ts            import/export ExcelJS
+    import-staging.ts         fichiers en attente de confirmation
+    client-contact-service.ts gestion des contacts
+    client-merge-service.ts   fusion de clients / doublons
+    sheet-config-service.ts   éditeur de la fiche (app_settings)
+    planning-service.ts       layout de la semaine, colonnes, teintes collaborateurs
+    photo-storage.ts          enregistrement des photos sur disque
+    mail-service.ts           envoi SMTP (nodemailer)
+  util/               dates (Luxon), checklist, client-kind, custom-fields, data,
+                      passwords (scrypt), status, text, work-types
   web/
-    server.ts         Express, sessions, CSRF, sécurité
-    auth.ts           connexion, hash scrypt, throttle
-    forms.ts          lecture et validation des formulaires
-    routes/           dashboard, clients, admin, planning
-views/                templates EJS
-public/               CSS, JavaScript, favicon
-docs/                 analyse du dossier clients historique
-test/                 tests node:test
-scripts/              hash de mot de passe
-config/               configuration externalisée
-data/                 base SQLite (hors image)
+    server.ts         Express 5, Helmet, sessions, CSRF, middleware de droits
+    auth.ts           SessionUser, can, canManageEmployee, throttle, flash
+    csrf.ts           jeton CSRF
+    locals.ts         variables EJS + helper canManageEmployee
+    params.ts         parsing des identifiants et paramètres
+    forms.ts          parsing/validation de tous les formulaires
+    routes/
+      auth.ts         /login, /logout
+      dashboard.ts    / (tableau de bord)
+      clients.ts      CRUD clients/contacts, import, export, fusion, suppression groupée
+      planning.ts     agenda semaine/mois, interventions, blocs, vacances, photos, facturation, envoi
+      admin.ts        utilisateurs, collaborateurs, e-mail collaborateur, véhicules, éditeur de fiche
+      feed.ts         /planning/feed/:token (flux ICS public)
+views/                templates EJS (partials/, dashboard, login, error, clients/, interventions/, planning/, admin/)
+public/               css/app.css, js/app.js, favicon.svg
+docs/                 dossier-clients.md (analyse du CSV historique)
+test/                 11 fichiers node:test (base en mémoire)
+scripts/              check-node.mjs, hash-password.ts
+config/               app.example.yaml (+ app.yaml local, non versionné)
+data/                 5customs-field.sqlite, uploads/, imports/ (non versionné)
 ```
 
 ---
@@ -443,3 +473,173 @@ Checklist :
 | Port ouvert en local mais pas d'Internet | Teste depuis un autre appareil du LAN, puis depuis l'extérieur. Si le WAN du routeur a une IP privée ou `100.64.x.x`, c'est du CGNAT : utilise plutôt un tunnel (Tailscale, Cloudflare Tunnel). |
 
 Les logs sont disponibles dans la console, ou via `docker compose logs -f`.
+
+---
+
+# Reprise et reconstruction de A à Z
+
+Cette section est destinée à un nouveau développeur ou à un LLM reprenant le projet : elle rassemble l'intention métier, les choix déjà arbitrés, l'état exact du code, les pièges rencontrés et la marche à suivre pour reconstruire ou redéployer l'ensemble.
+
+## 1. Contexte métier et décisions arbitrées
+
+**Entreprise** : Greenflore, entretien d'espaces verts — 8 bis avenue Maurice, 93250 Villemomble, `01 70 95 54 50`, `contact@greenflore.fr`, `www.greenflore.fr`.
+
+**Besoin global** : remplacer le suivi papier/Excel par une application web unique :
+
+1. fichier client issu du `DOSSIER CLIENTS.csv` historique (contrats, montants HT, contacts multiples) ;
+2. planning façon Google Agenda, coloré par collaborateur, avec export/abonnement Google Agenda ;
+3. fiches d'intervention et comptes rendus (« bons ») avec photos, horaires, intervenants, facturation et envoi au client ;
+4. dossier collaborateurs (permis, fonction, responsable, e-mails pro/perso, droits) et parc de véhicules ;
+5. comptes utilisateurs et droits d'accès.
+
+**Choix validés avec l'utilisateur** :
+
+| Sujet | Décision |
+| --- | --- |
+| Modèle de droits | **« Rôles + droit d'envoi (Recommandé) »** : rôles `admin`, `editor`, `viewer` + case `can_send_client_email`. |
+| Édition de la fiche | « Fiches modèles » **supprimées** ; à la place un **éditeur interactif** dans Administration (cases du détail + rubriques/champs personnalisés), sauvegardé dans `app_settings`. La table `intervention_templates` reste en base pour compatibilité mais n'est plus exposée dans l'UI. |
+| Premier compte | `admin` / `change-me` issu de `config/app.yaml`, créé **uniquement au premier démarrage** si la table `users` est vide ; ensuite géré dans Administration via `npm run hash-password`. |
+| Collaborateur ↔ compte | **Un collaborateur = un compte** (index unique `idx_employees_user` sur `employees.user_id`). Les actions planning (indisponibilités, vacances) sont autorisées pour **lui-même** et ses **responsables directs ou indirects** ; `admin` peut tout faire. Le droit « envoi client » du collaborateur s'ajoute à celui du compte. |
+| Horaires | Créneaux au **quart d'heure** (`00/15/30/45`), agenda semaine **06:00 → 21:00**, arrivée/départ du bon au quart d'heure. |
+| Intervenants du bon | Liste de collaborateurs + case **« Autre »** avec texte libre (stagiaires, intérimaires). |
+| Photos | JPEG / PNG / WebP uniquement, stockées dans `data/uploads`. |
+| Facturation | Boutons **« à facturer »** (`to_invoice`) et **« payé par le client »** (`paid`), plus état `none`. |
+| Envoi client | Uniquement si `mail.enabled: true` avec SMTP renseigné **et** utilisateur autorisé (`requireSendPermission`). Désactivé par défaut. |
+
+**Parcours métier attendu** : créer une fiche (planification) → le responsable réalisateur remplit le bon d'intervention (horaires, intervenants, prestations, photos, signatures) → transmission pour facturation/paiement → envoi facultatif au client par e-mail si autorisé.
+
+## 2. Contraintes techniques et environnement réel
+
+- **Node.js 24 obligatoire** : l'application utilise `node:sqlite` (`DatabaseSync`). Node 20 (NAS OMV : `v20.19.2`) échoue avec `Error [ERR_UNKNOWN_BUILTIN_MODULE]: No such built-in module: node:sqlite`. Node 22.5+ nécessite `NODE_OPTIONS=--experimental-sqlite` ; **Docker utilise `node:24-alpine`** et `scripts/check-node.mjs` vérifie la version avant `dev`/`start`.
+- **Port 3001**, écoute `0.0.0.0` par défaut. Dans la copie NAS de `docker-compose.yml`, le mapping est `"${BIND_IP:-192.168.1.88}:${PORT:-3001}:${PORT:-3001}"` ; en test local, `BIND_IP=0.0.0.0`.
+- **UID 1000** : le conteneur tourne avec l'utilisateur `node`, donc `data/` doit appartenir à `1000:1000` sur l'hôte.
+- **Chemin NAS utilisé par l'utilisateur** : `/srv/dev-disk-by-uuid-2880cb7e-dec3-4da1-8fcc-8535e2e3b602/docker/data/5customs-field` (base + `uploads/` + `imports/`). Avant toute mise à jour : sauvegarder `data/5customs-field.sqlite`, `data/uploads`, `data/imports` et `config/app.yaml`.
+- **Accès externe** : DuckDNS ne fait que résoudre le DNS ; il faut redirection de port sur le routeur + règle firewall OMV (Input / TCP / 3001 / Accept) et vérifier l'absence de CGNAT (IP WAN `100.64.x.x` → tunnel Tailscale/Cloudflare). Un `netstat -ant | grep 3001` montrant `0.0.0.0:3001 LISTEN` ne prouve pas l'accès depuis Internet.
+
+## 3. Schéma SQLite et migrations (`src/db/database.ts`, `PRAGMA user_version`)
+
+`openDatabase()` active `foreign_keys = ON`, `busy_timeout = 5000`, `journal_mode = WAL`, `synchronous = NORMAL`, puis applique séquentiellement `MIGRATIONS[user_version ..]` dans une transaction. Le marqueur `--@foreign_keys_off` désactive temporairement les FK **avant** la transaction pour la migration 009.
+
+| # | Contenu |
+| --- | --- |
+| 001 | `clients` (base), `intervention_templates`, `interventions` (base), `audit_log` |
+| 002 | `clients` enrichi (contrat, montants, SAP, visites, code postal/ville, contact principal), table `client_contacts` |
+| 003 | `interventions` : `phase`, `arrival_time`, `departure_time`, `workers`, `description`, `observations`, `done_at`, `done_on`, `responsible_name`, `responsible_signature`, `client_signature` |
+| 004 | `intervention_templates.observations` |
+| 005 | `app_settings` (clé/valeur JSON) et `interventions.custom_fields` |
+| 006 | `employees` (nom, `tone` 0–5, `active`) |
+| 007 | `interventions.assigned_employee_id`, `objective`, `billing_status` (`none`/`to_invoice`/`paid`), `sent_at` ; table `intervention_photos` |
+| 008 | `users` (username, `password_hash`, `role` `admin`/`editor`/`viewer`, `can_send_client_email`, `active`) |
+| 009 | Reconstruction de `clients` : `kind` étendu à `particulier`, `entreprise`, `copropriete`, `institution` (SQLite ne modifie pas un `CHECK`) |
+| 010 | `employees` complet (`first_name`, `last_name`, `license_categories` JSON, `license_number`, `function` `administrateur`/`conducteur_travaux`/`chef_equipe`/`ouvrier`/`apprenti`/`autre`, `function_other`, `manager_id`, `can_schedule`, `can_fill_report`, `can_send_client_email`, `can_drive`) ; tables `vehicles` (`VL`, `fourgonnette`, `fourgon`, `benne`, `PL`) et `planning_blocks` (`indisponibilite`, `deplacement`, `formation`, `fournitures`, `autre`) |
+| 011 | `employees.email_pro`, `employees.email_personal`, `planning_blocks.reason` (maladie, absence, vacances, autre) |
+| 012 | `employees.user_id` → `users(id)` `ON DELETE SET NULL`, index unique partiel `idx_employees_user` |
+
+**Conventions de stockage** : montants en **centimes**, durées en **minutes**, dates en ISO `AAAA-MM-JJ`, instants en ISO UTC (`DateTime.toUTC().toISO()`), horaires locaux `HH:mm` au quart d'heure, signatures en data URLs, coordonnées JSON dans `app_settings` et `custom_fields`. `reference` (n° client) n'est **pas unique** (le CSV historique contient deux n° 11).
+
+## 4. Architecture, middleware et inventory des routes
+
+`src/index.ts` → `loadConfig()` → `createContext()` → `startWebServer()`. `createWebApp()` (`src/web/server.ts`) applique dans l'ordre : Helmet (CSP stricte, HSTS si HTTPS), `express.static(public)`, `express.urlencoded`, `cookie-session` (`5cf.sid`, 8 h, HttpOnly, SameSite=Lax, Secure en production HTTPS), `createLocalsMiddleware`, `csrfMiddleware`, `/health`, `authRouter`, `feedRouter` (avant auth), `createRequireAuth` (recharge l'utilisateur et ses droits à chaque requête), blocage global des méthodes non-GET pour `viewer`, puis `dashboardRouter`, `planningRouter`, `clientsRouter`, `adminRouter`, 404 et gestionnaire d'erreurs.
+
+**Sécurité** : mots de passe scrypt (`src/util/passwords.ts`), CSRF sur tous les POST, `LoginThrottle` (5 échecs / 15 min par IP), `safeNextPath` contre les redirections ouvertes, `requireAdmin` sur `/admin*`, `requireSendPermission` sur l'envoi client.
+
+**Permissions effectives** :
+
+- `admin` : tout, y compris Administration ;
+- `editor` : lecture + écriture sur clients/interventions/planning, pas d'Administration, envoi client seulement si `can_send_client_email` ;
+- `viewer` : GET/HEAD seulement ;
+- `canManageEmployee(user, employeeId, employees)` (`src/web/auth.ts`) : `admin` → tout ; sinon `employeeId === user.employeeId` ou `user.employeeId` présent dans la chaîne `manager_id` ascendante de l'employé cible (with cycle guard). Appliqué à la création, modification, suppression des `planning_blocks` et des vacances, et au filtrage des sélecteurs dans `views/planning/week.ejs`.
+
+**Routes** :
+
+- `auth.ts` : `GET/POST /login`, `POST /logout`
+- `feed.ts` : `GET /planning/feed/:token` (flux ICS public, 404 si `calendar.feedToken` vide)
+- `dashboard.ts` : `GET /`
+- `clients.ts` : `GET /clients`, `/new`, `/:id`, `/:id/edit`, `GET /clients/export.xlsx`, `GET/POST /clients/import`, `GET /clients/import/:token`, `POST /clients/import/:token(/cancel)`, `POST /clients`, `/clients/:id`, `/clients/:id/contacts`, `/clients/:id/contacts/:contactId/(primary|delete)`, `/clients/merge`, `/clients/delete-selection`, `/clients/:id/merge`, `/clients/:id/delete`
+- `planning.ts` : `GET /planning`, `GET /planning.ics`, `POST /planning/blocks`, `/planning/blocks/:id`, `/planning/blocks/:id/delete`, `/planning/vacations`, `GET /interventions`, `/interventions/new`, `/interventions/:id`, `/interventions/:id/edit`, `/interventions/:id/export.ics`, `POST /interventions`, `/interventions/:id`, `/interventions/:id/(status|move|resize|billing|send|delete|checklist)`, `POST /interventions/:id/photos` (multer), `GET /interventions/:id/photos/:photoId`, `POST /interventions/:id/photos/:photoId/delete`
+- `admin.ts` : `GET/POST /admin`, `POST /admin/reset`, `POST /admin/users`, `/admin/users/:id(/delete)`, `GET /admin/employees/new`, `/admin/employees/:id/edit`, `POST /admin/employees`, `/admin/employees/:id(/delete|/mail)`, `POST /admin/vehicles`, `/admin/vehicles/:id(/delete)`
+
+## 5. Détails d'implémentation à ne pas perdre
+
+**Agenda semaine (`views/planning/week.ejs`, `public/js/app.js`, `src/services/planning-service.ts`, `src/web/routes/planning.ts`)** :
+
+- grille 06:00–21:00, lignes toutes les 15 min, une colonne par jour, cartes colorées selon la teinte 0–5 de l'employé (`toneForEmployee`) ;
+- drag & drop (déplacement) + poignée inférieure `data-resize` (redimensionnement) sur desktop, arrondis au quart d'heure, persistés via `POST /interventions/:id/move` et `/resize` ;
+- bouton `⋯` (`data-slot-actions`) sur chaque intervention et chaque blocage : ouvre `<dialog data-slot-dialog>` avec **✎ Modifier** (fiche intervention ou formulaire de blocage intégré) et **🗑 Supprimer** (confirmation). `setupSlotDialog()` dans `app.js` ;
+- `planning_blocks` : bandes visuelles avec motif (`reason`), collaborateur, notes ; formulaire de blocage + formulaire « Poser des vacances » (`dateRangeBounds` en UTC, fin de journée incluse) ;
+- **blocage physique** : `scheduleConflicts()` appelle `planningBlocks.findConflicts()` pour le responsable et les intervenants reconnus (correspondance insensible à la casse sur `employees.name`) à la création **et** à la modification d'une intervention ; en cas de conflit, le formulaire est refusé (422) avec `Créneau bloqué : <collaborateur> (<titre>)`. La pose de vacances avertit si des interventions existent déjà mais ne les supprime pas.
+
+**Fichier client** : modèle détaillé dans `docs/dossier-clients.md` (mapping complet du CSV historique : 21 colonnes, BOM, `;`, champs multi-lignes, `JJ/MM/AAAA`, `149,00 €`, `1,5h`, n° 11 dupliqué, lignes de continuation = contacts secondaires). Import CSV/XLSX avec choix de feuille (`import-sheet.ejs`) et étape de confirmation (`import/:token`) en mode **Ajouter** ou **Remplacer tout** ; export XLSX réimportable (feuilles `Clients` + `Contacts`) ; fusion par sélection ou depuis une fiche ; suppression groupée ; autocomplétion client préremplissant l'adresse.
+
+**Éditeur de fiche** : `sheet-config-service.ts` stocke `SheetConfig` (`workTypes: string[]`, `sections: SheetSection[]` avec champs `checkbox|text|textarea|number|date|time`) dans `app_settings` ; formulaire et fiche imprimable sont générés depuis cette config ; les valeurs saisies sont conservées par intervention dans `custom_fields` ; bouton de réinitialisation.
+
+**E-mails** : `mail-service.ts` (nodemailer) désactivé tant que `mail.enabled` est `false` ; deux usages : envoi de la fiche au client (droit `send_client_email`) et envoi à un collaborateur sur ses adresses `email_pro` / `email_personal` (`POST /admin/employees/:id/mail`, destinataire strictement limité aux adresses enregistrées).
+
+## 6. Configuration, Docker et déploiement reproductible
+
+`config/app.example.yaml` et `.env.example` sont les seuls fichiers de config versionnés. `src/config.ts` charge le YAML (`APP_CONFIG_PATH`, défaut `./config/app.yaml`), applique les surcharges d'environnement et **refuse de démarrer** sans fichier YAML. En `NODE_ENV=production`, `sessionSecret` (≥ 32 caractères, pas la valeur d'exemple) et `password`/`passwordHash` (pas `change-me`) sont obligatoires ; `calendar.feedToken` ≥ 16 caractères si renseigné.
+
+`Dockerfile` : 2 étapes `node:24-alpine` (build `npm ci && npm run build && npm prune --omit=dev` ; runtime `tini`, `USER node`, `COPY` de `dist`, `views`, `public`, `config/app.example.yaml`, `HEALTHCHECK /health`, `EXPOSE 3000`, `VOLUME /app/data`). `.dockerignore` exclut `node_modules`, `dist`, `data`, `config/app.yaml`, `.env`, `.git`, `*.log`, `test`. `.gitignore` exclut `node_modules/`, `dist/`, `data/`, `config/app.yaml`, `.env`, `*.log`, `.DS_Store`.
+
+**Reproduction depuis le Git sur une machine neuve** :
+
+```bash
+git clone https://github.com/spamkenny02/greenflore.git
+cd greenflore
+cp config/app.example.yaml config/app.yaml
+openssl rand -hex 32                       # → auth.sessionSecret
+npm run hash-password -- "mot-de-passe"    # → auth.passwordHash, puis vider auth.password
+cp .env.example .env                       # PORT=3001, BIND_IP=0.0.0.0, NODE_ENV=production
+mkdir -p data && sudo chown -R 1000:1000 data
+docker compose up -d --build
+docker compose logs -f
+curl http://127.0.0.1:3001/health
+```
+
+**Migration d'une installation existante** : arrêter (`docker compose stop field`), sauvegarder `data/` + `config/app.yaml`, `docker compose up -d --build` (les migrations 001→012 s'appliquent au démarrage), vérifier les logs et `/health`. Pour restaurer sur une autre machine, copier `data/` (base + `uploads/` + `imports/`) et `config/app.yaml` après le clone.
+
+## 7. Vérification et recette
+
+```bash
+npm run typecheck   # tsc -p tsconfig.check.json --noEmit (src + test + scripts)
+npm test            # node --test --import tsx test/*.test.ts → 30 tests, base :memory:
+npm run build       # tsc -p tsconfig.json → dist/
+```
+
+Tests existants : `calendar`, `contact-service`, `forms`, `merge`, `migration`, `planning`, `repositories`, `sheet-config`, `staging`, `users` (rôles + hiérarchie `canManageEmployee`), `xlsx` (aller-retour export/import).
+
+Recette web minimale après démarrage sur un port de test (`PORT=3111 DATABASE_PATH=/tmp/... node dist/index.js`) :
+
+1. `GET /login` → extraire `_csrf`, `POST /login` (`admin` / `change-me`) ;
+2. créer un collaborateur avec `email_pro` / `email_personal`, vérifier leur affichage dans `/admin/employees/:id/edit` ;
+3. créer un client puis une intervention à 09:00 sur ce collaborateur ;
+4. poser des vacances sur la même date via `POST /planning/vacations`, puis retenter une intervention à 10:00 → **422** avec `Créneau bloqué` ;
+5. vérifier dans `/planning?week=...` la présence de `data-slot-dialog`, `data-slot-actions` et du libellé des vacances ; modifier le blocage via `POST /planning/blocks/:id` ;
+6. créer un compte `editor`, le relier au collaborateur (`user_id`), se connecter avec lui : il ne doit voir que lui-même et son équipe ; un blocage sur un collaborateur extérieur est refusé ;
+7. arrêter le serveur et nettoyer la base de test.
+
+## 8. Dépôt Git et OpenCode
+
+- **Dépôt** : `https://github.com/spamkenny02/greenflore.git` (privé), branche `main`, commit initial `43db883` contenant tout le code (94 fichiers) sans secrets ni données.
+- **Plugin Git OpenCode** : `@azatakmyradov/opencode-git-plugin` v0.2.0 installé globalement dans `/root/.config/opencode/opencode.json` (`opencode plugin add ...`, puis `opencode service restart`). Fournit `/commit`, `/new-branch`, `/pr` et des hooks de sécurité Git (interdiction de `--no-verify`, éditeurs non interactifs). OpenCode V2 a déjà le support Git natif (`opencode.vcs.git` : statut, diff, worktrees, snapshots `/undo`).
+- **Authentification Git** : `credential.helper` local au dépôt pointant vers `/root/.config/opencode/opencode/.git-credentials` (mode 600, hors dépôt, dans la config montée du NAS). Le fine-grained PAT GitHub doit avoir **Contents : Read and write** sur `spamkenny02/greenflore` ; avec `Contents : Read` seul, `git push` échoue en `403 Write access to repository not granted`. **Le token communiqué dans la conversation doit être révoqué** et remplacé si de nouveaux push sont nécessaires.
+- Pour un nouveau contributeur : `git clone`, puis `git config credential.helper store` ou `gh auth login`.
+
+## 9. Limites connues et chantier restant
+
+1. **Droits collaborateurs non encore appliqués aux actions métier** : `employees.can_schedule`, `can_fill_report`, `can_send_client_email` (ce dernier est fusionné dans la session) et `can_drive` sont stockés et affichés, mais `can_schedule`, `can_fill_report` et `can_drive` ne sont pas encore contrôlés dans les routes du planning, des fiches ou des formulaires. Le filtrage réellement appliqué aujourd'hui est le couple **rôle utilisateur + `canManageEmployee`** (responsable ou lui-même).
+2. **Véhicules** : CRUD complet mais aucune affectation d'un véhicule à une intervention ni vérification du permis / de `can_drive`.
+3. **Vocabulaire** : « fiche d'intervention » (planification) et « bon d'intervention / compte rendu » (réalisation) partagent la même table `interventions` et la même page ; une clarification des libellés reste possible.
+4. **SMTP** : désactivé par défaut (`mail.enabled: false`) ; l'envoi au client et l'envoi de mail collaborateur nécessitent une boîte SMTP renseignée.
+5. **Faux positif de test** : le message flash « ENCORE LÀ (anormal) » lors d'une suppression de blocage provenait du message affiché après redirection, pas d'une ligne restante en base (`SELECT` direct confirmant `planning_blocks` vide).
+6. **Tables historiques** : `intervention_templates` subsiste en base (migration 001/004) mais l'interface « Fiches modèles » a été retirée ; ne pas la réintroduire sans accord.
+
+## 10. Checklist pour reconstruire de zéro (LLM)
+
+1. Créer `package.json` ESM (`type: module`, `engines.node >= 24`) avec Express 5, EJS, `node:sqlite`, Luxon, Zod, YAML, ExcelJS, Multer, Nodemailer, Helmet, cookie-session, tsx/TypeScript ; `Dockerfile` `node:24-alpine`, `docker-compose.yml` port 3001, `config/app.example.yaml`, `.env.example`, `.gitignore`, `.dockerignore`.
+2. Écrire `src/config.ts` (YAML + env + gardes production) et `src/db/database.ts` (migrations 001–012 ci-dessus, WAL, `PRAGMA user_version`, gestion `--@foreign_keys_off`).
+3. Écrire `src/types.ts`, `src/validation.ts`, `src/util/*`, les repositories, puis les services (ICS + Google Agenda, import/export XLSX, fusion, éditeur de fiche, planning, photos, mail).
+4. Écrire `src/web/auth.ts` (rôles, `canManageEmployee`, CSRF, throttle), `server.ts` (middleware dans l'ordre ci-dessus), `forms.ts`, `locals.ts` et les 6 routeurs.
+5. Écrire les vues EJS (`partials/head|foot`, `dashboard`, `login`, `error`, `clients/*`, `interventions/*`, `planning/*`, `admin/*`) et `public/css/app.css` + `public/js/app.js` (thème vert clair, responsive < 640 px, agenda semaine drag/resize + `<dialog>` d'actions, signatures tactiles, autocomplétion).
+6. Écrire les 11 fichiers de tests `node:test` sur base `:memory:` ; valider `npm run typecheck`, `npm test` (30 tests), `npm run build` puis la recette web du §7.
+7. Initialiser le Git, vérifier qu'aucun secret/`data/` n'est indexé, pousser sur `main`, et documenter tout écart par rapport à cette checklist dans ce README.
