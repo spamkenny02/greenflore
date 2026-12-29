@@ -62,6 +62,15 @@
           </svg>
           <span>Clients</span>
         </a>
+        <% if (canWriteReport) { %>
+          <a class="nav__item <%= currentActive === 'reports' ? 'is-active' : '' %>" href="/reports" aria-label="Compte rendu">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+              <path d="M6 3h9l4 4v14H6z"/>
+              <path d="M14 3v5h5M9 13h6M9 17h4"/>
+            </svg>
+            <span>Compte rendu</span>
+          </a>
+        <% } %>
         <% if (isAdmin) { %>
           <a class="nav__item <%= currentActive === 'admin' ? 'is-active' : '' %>" href="/admin" aria-label="Administration">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">

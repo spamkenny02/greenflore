@@ -8,6 +8,7 @@ interface UserRow {
   password_hash?: string;
   role: User['role'];
   can_send_client_email: number;
+  can_write_report: number;
   active: number;
   created_at: string;
   updated_at: string;
@@ -19,6 +20,7 @@ function mapUser(row: UserRow): User {
     username: row.username,
     role: row.role,
     can_send_client_email: row.can_send_client_email === 1,
+    can_write_report: row.can_write_report === 1,
     active: row.active === 1,
     created_at: row.created_at,
     updated_at: row.updated_at,
@@ -30,7 +32,7 @@ function mapRecord(row: UserRow): UserRecord {
 }
 
 const PUBLIC_COLUMNS =
-  'id, username, role, can_send_client_email, active, created_at, updated_at';
+  'id, username, role, can_send_client_email, can_write_report, active, created_at, updated_at';
 
 export class UserRepository {
   constructor(private readonly db: Database) {}
@@ -63,14 +65,16 @@ export class UserRepository {
     const result = this.db
       .prepare(
         `INSERT INTO users
-           (username, password_hash, role, can_send_client_email, active, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+           (username, password_hash, role, can_send_client_email, can_write_report,
+            active, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .run(
         input.username,
         input.passwordHash,
         input.role,
         input.canSendClientEmail ? 1 : 0,
+        input.canWriteReport ? 1 : 0,
         input.active ? 1 : 0,
         now,
         now,
@@ -87,8 +91,8 @@ export class UserRepository {
     const result = this.db
       .prepare(
         `UPDATE users SET
-           username = ?, role = ?, can_send_client_email = ?, active = ?,
-           password_hash = CASE WHEN ? THEN ? ELSE password_hash END,
+           username = ?, role = ?, can_send_client_email = ?, can_write_report = ?,
+           active = ?, password_hash = CASE WHEN ? THEN ? ELSE password_hash END,
            updated_at = ?
          WHERE id = ?`,
       )
@@ -96,6 +100,7 @@ export class UserRepository {
         input.username,
         input.role,
         input.canSendClientEmail ? 1 : 0,
+        input.canWriteReport ? 1 : 0,
         input.active ? 1 : 0,
         hasPassword ? 1 : 0,
         input.passwordHash ?? '',
@@ -133,6 +138,7 @@ export class UserRepository {
       passwordHash,
       role: 'admin',
       canSendClientEmail: true,
+      canWriteReport: true,
       active: true,
     });
   }

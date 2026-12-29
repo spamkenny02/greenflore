@@ -30,6 +30,7 @@ export function createLocalsMiddleware(ctx: AppContext) {
     res.locals.isAdmin = can(currentUser, 'admin');
     res.locals.canEdit = can(currentUser, 'edit');
     res.locals.canSendEmail = can(currentUser, 'send_client_email');
+    res.locals.canWriteReport = can(currentUser, 'write_report');
     res.locals.currentPath = req.path;
     res.locals.query = req.query;
     res.locals.flash = takeFlash(req);

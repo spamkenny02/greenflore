@@ -253,6 +253,7 @@ export interface User {
   username: string;
   role: UserRole;
   can_send_client_email: boolean;
+  can_write_report: boolean;
   active: boolean;
   created_at: string;
   updated_at: string;
@@ -266,7 +267,173 @@ export interface UserInput {
   username: string;
   role: UserRole;
   canSendClientEmail: boolean;
+  canWriteReport: boolean;
   active: boolean;
+}
+
+// ---------------------------------------------------------------------------
+// Compte rendu de visite (assistant 4 étapes)
+// ---------------------------------------------------------------------------
+
+export const REPORT_KINDS = ['Résidence', 'Société', 'Particulier'] as const;
+export type ReportKind = (typeof REPORT_KINDS)[number];
+
+export const REPORT_STATES = ['Bon', 'Moyen', 'Dégradé', 'Critique'] as const;
+export type ReportStateRating = (typeof REPORT_STATES)[number];
+
+export const REPORT_TYPES = [
+  'Jardin', 'Pelouse', 'Arbre', 'Haie taillée', 'Haie vive', 'Massif',
+  'Friche', 'Sous-bois', 'Circulation', 'Stationnement', 'Autre',
+] as const;
+
+export const REPORT_PROBLEM_GROUPS: Record<string, string[]> = {
+  Pelouse: ['En mauvais état', 'Pas tondu', 'Avec beaucoup de mousse', "Avec beaucoup d'adventices"],
+  Arbre: [
+    'Arbre à élaguer', 'Arbre inquiétant', 'Arbre à surveiller', 'Arbre mort',
+    'Arbre malade', 'Présence de gui', 'Présence de nids de chenilles processionnaires',
+    'Attaque parasitaire',
+  ],
+  Haie: [
+    'À tailler', 'À réduire', 'Malade', 'En mauvais état',
+    'Avec des plantes malades', 'Avec des plantes mortes', "Manque d'arrosage",
+  ],
+  Massif: [
+    'Non taillé', 'Non désherbé', 'Manque de nourriture', "Manque d'arrosage",
+    'Présence de maladies et/ou parasites', 'Absence de paillis', 'Paillis à renouveler',
+  ],
+  Friche: ['Non maîtrisée', 'Trop abandonnée', 'Présence de gros ligneux'],
+  'Sous-bois': ['Non maîtrisé', 'Mal entretenu', 'Pas praticable'],
+  Circulation: [
+    'Non nettoyé', 'Recouvert de feuilles', "Présence d'adventices",
+    "Présence de trous et d'instabilité",
+  ],
+};
+
+export const REPORT_PROPOSAL_PRIORITIES = ['Urgent', 'Court terme', 'Moyen terme', 'Confort'] as const;
+export const REPORT_PROPOSAL_ACTIONS = [
+  'Proposer un devis', 'Reprendre la prestation', 'Refaire la prestation', 'Autre',
+] as const;
+export const REPORT_DEMANDEURS = {
+  Résidence: ['Le syndic de copropriété', 'Le conseil syndical', 'La société greenflore', 'Un copropriétaire', 'Autre'],
+  Société: ['Le dirigeant / gérant', 'Le responsable du site', 'La société greenflore', 'Autre'],
+  Particulier: ['Le propriétaire', 'Le locataire', 'La société greenflore', 'Autre'],
+} as const;
+
+export interface VisitReportInfo {
+  kind: ReportKind;
+  date: string;
+  heure: string;
+  visiteur: string;
+  client: string;
+  syndic: string;
+  syndicContact: string;
+  syndicFonction: string;
+  syndicTel: string;
+  syndicMail: string;
+  siteNom: string;
+  siteFonction: string;
+  siteTel: string;
+  siteMail: string;
+  contact: string;
+  adresse: string;
+  surface: string;
+  surfaceNR: boolean;
+  demandeurs: string[];
+  demandeurAutre: string;
+  meteo: string;
+  acces: string;
+  objet: string;
+}
+
+export interface VisitReportPhoto {
+  id: number;
+  report_id: number;
+  zone_id: string;
+  filename: string;
+  original_name: string;
+  mime: string;
+  size: number;
+  caption: string;
+  created_at: string;
+  url: string;
+}
+
+export interface VisitReportZone {
+  id: string;
+  nom: string;
+  type: string;
+  etat: string;
+  probs: string[];
+  probAutre: string;
+  typeAutre: string;
+  obs: string;
+  photos: VisitReportPhoto[];
+}
+
+export interface VisitReportProposal {
+  id: string;
+  titre: string;
+  zone: string;
+  prio: string;
+  delai: string;
+  actions: string[];
+  actionAutre: string;
+  desc: string;
+}
+
+export interface VisitReportState {
+  step: number;
+  info: VisitReportInfo;
+  zones: VisitReportZone[];
+  props: VisitReportProposal[];
+  synth: string;
+  suite: string;
+  to: string;
+}
+
+export interface VisitReport {
+  id: number;
+  client_id: number | null;
+  state: string;
+  created_by: number | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export function blankVisitReportState(visiteur = ''): VisitReportState {
+  return {
+    step: 0,
+    info: {
+      kind: 'Résidence',
+      date: new Date().toISOString().slice(0, 10),
+      heure: '',
+      visiteur,
+      client: '',
+      syndic: '',
+      syndicContact: '',
+      syndicFonction: '',
+      syndicTel: '',
+      syndicMail: '',
+      siteNom: '',
+      siteFonction: '',
+      siteTel: '',
+      siteMail: '',
+      contact: '',
+      adresse: '',
+      surface: '',
+      surfaceNR: true,
+      demandeurs: [],
+      demandeurAutre: '',
+      meteo: '',
+      acces: '',
+      objet: '',
+    },
+    zones: [],
+    props: [],
+    synth: '',
+    suite: '',
+    to: '',
+  };
 }
 
 export const INTERVENTION_STATUSES = ['planned', 'done', 'cancelled'] as const;

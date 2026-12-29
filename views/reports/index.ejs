@@ -1,0 +1,68 @@
+<%- include('../partials/head') %>
+
+<div class="page-head">
+  <div>
+    <h1>Comptes rendus de visite</h1>
+    <p>Rapports d'espaces verts : visite, diagnostic, propositions et compte rendu imprimable.</p>
+  </div>
+  <form method="post" action="/reports">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <button class="btn btn--primary" type="submit">+ Nouveau compte rendu</button>
+  </form>
+</div>
+
+<section class="panel">
+  <div class="panel__head">
+    <div>
+      <h2>Comptes rendus enregistrés</h2>
+      <p>Les saisies sont enregistrées automatiquement sur le serveur.</p>
+    </div>
+    <span class="badge badge--neutral"><%= reports.length %></span>
+  </div>
+
+  <% if (reports.length === 0) { %>
+    <p class="empty-state">Aucun compte rendu pour le moment. Clique sur « Nouveau compte rendu » pour commencer.</p>
+  <% } else { %>
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Client / site</th>
+            <th>Type</th>
+            <th>Date</th>
+            <th>Visiteur</th>
+            <th>Diagnostic</th>
+            <th>Propositions</th>
+            <th>Modifié</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          <% for (const report of reports) { %>
+            <tr>
+              <td>
+                <a href="/reports/<%= report.id %>"><strong><%= report.client %></strong></a>
+                <% if (report.address) { %><br><small class="muted"><%= report.address %></small><% } %>
+              </td>
+              <td><span class="badge badge--neutral"><%= report.kind %></span></td>
+              <td><%= report.date ? formatDate(report.date) : '—' %></td>
+              <td><%= report.visitor || '—' %></td>
+              <td><%= report.zoneCount %> thème<%= report.zoneCount > 1 ? 's' : '' %></td>
+              <td><%= report.proposalCount %></td>
+              <td><%= formatDateTime(report.updatedAt) %></td>
+              <td class="row-actions">
+                <a class="btn btn--ghost btn--xs" href="/reports/<%= report.id %>">Ouvrir</a>
+                <form method="post" action="/reports/<%= report.id %>/delete" data-confirm="Supprimer ce compte rendu et ses photos ?">
+                  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                  <button class="btn btn--danger btn--xs" type="submit">Supprimer</button>
+                </form>
+              </td>
+            </tr>
+          <% } %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+</section>
+
+<%- include('../partials/foot') %>

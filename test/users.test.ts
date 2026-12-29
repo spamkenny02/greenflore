@@ -24,6 +24,7 @@ test('gère les utilisateurs et le premier administrateur', () => {
     passwordHash: hashPassword('motdepasse'),
     role: 'editor',
     canSendClientEmail: true,
+    canWriteReport: false,
     active: true,
   });
   assert.equal(users.list().length, 2);
@@ -35,10 +36,12 @@ test('gère les utilisateurs et le premier administrateur', () => {
     username: 'editeur',
     role: 'viewer',
     canSendClientEmail: false,
+    canWriteReport: true,
     active: true,
     passwordHash: null,
   });
   assert.equal(users.get(editor.id)?.role, 'viewer');
+  assert.equal(users.get(editor.id)?.can_write_report, true);
   assert.ok(verifyPassword('motdepasse', users.findByUsername('editeur')?.password_hash));
 
   users.delete(editor.id);
@@ -46,11 +49,11 @@ test('gère les utilisateurs et le premier administrateur', () => {
   db.close();
 });
 
-test('permissions par rôle et droit d’envoi au client', () => {
-  const admin: SessionUser = { id: 1, username: 'a', role: 'admin', canSendClientEmail: false, employeeId: null };
-  const editor: SessionUser = { id: 2, username: 'e', role: 'editor', canSendClientEmail: false, employeeId: null };
-  const sender: SessionUser = { id: 3, username: 's', role: 'editor', canSendClientEmail: true, employeeId: null };
-  const viewer: SessionUser = { id: 4, username: 'v', role: 'viewer', canSendClientEmail: true, employeeId: null };
+test('permissions par rôle, droit d’envoi au client et droit compte rendu', () => {
+  const admin: SessionUser = { id: 1, username: 'a', role: 'admin', canSendClientEmail: false, canWriteReport: false, employeeId: null };
+  const editor: SessionUser = { id: 2, username: 'e', role: 'editor', canSendClientEmail: false, canWriteReport: false, employeeId: null };
+  const sender: SessionUser = { id: 3, username: 's', role: 'editor', canSendClientEmail: true, canWriteReport: true, employeeId: null };
+  const viewer: SessionUser = { id: 4, username: 'v', role: 'viewer', canSendClientEmail: true, canWriteReport: true, employeeId: null };
 
   assert.equal(can(admin, 'admin'), true);
   assert.equal(can(admin, 'send_client_email'), true);
@@ -60,6 +63,11 @@ test('permissions par rôle et droit d’envoi au client', () => {
   assert.equal(can(sender, 'send_client_email'), true);
   assert.equal(can(viewer, 'edit'), false);
   assert.equal(can(viewer, 'send_client_email'), false);
+  assert.equal(can(admin, 'write_report'), true);
+  assert.equal(can(editor, 'write_report'), false);
+  assert.equal(can(sender, 'write_report'), true);
+  assert.equal(can(viewer, 'write_report'), false);
+  assert.equal(can(null, 'write_report'), false);
   assert.equal(can(null, 'edit'), false);
 });
 
@@ -117,6 +125,7 @@ test('un responsable gère son équipe, un collaborateur se gère lui-même', ()
     username: 'chef',
     role: 'editor',
     canSendClientEmail: false,
+    canWriteReport: false,
     employeeId: manager.id,
   };
   const workerUser: SessionUser = {
@@ -124,6 +133,7 @@ test('un responsable gère son équipe, un collaborateur se gère lui-même', ()
     username: 'ouvrier',
     role: 'editor',
     canSendClientEmail: false,
+    canWriteReport: false,
     employeeId: worker.id,
   };
   const adminUser: SessionUser = {
@@ -131,6 +141,7 @@ test('un responsable gère son équipe, un collaborateur se gère lui-même', ()
     username: 'admin',
     role: 'admin',
     canSendClientEmail: false,
+    canWriteReport: false,
     employeeId: null,
   };
 

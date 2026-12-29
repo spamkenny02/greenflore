@@ -38,6 +38,7 @@ Le projet est une **application complète et fonctionnelle** : authentification,
 - **Interventions** : planification pour un client, avec responsable issu des collaborateurs, objectif de travail, adresse cliquable vers le GPS, remarques et checklist. Chaque point de checklist se coche individuellement.
 - **Fiche d'intervention numérique** : phase (premier passage / suite / fin), horaires d'arrivée et de départ au quart d'heure, intervenants, prestations détaillées, description, observations, signatures tactiles du responsable et du client, et impression papier.
 - **Compte rendu enrichi** : photos jointes (JPEG/PNG/WebP), suivi **à facturer / payé par le client**, envoi de la fiche au client par e-mail (SMTP configurable).
+- **Compte rendu de visite – Espaces verts** : assistant autonome en 4 étapes (**Visite → Diagnostic → Propositions → Compte rendu**), inspiré du modèle Canva Greenflore (`https://herbiergreenflore.my.canva.site/compte-rendu-de-visite-espaces-verts`) : thèmes de diagnostic avec état (Bon / Moyen / Dégradé / Critique), problèmes cochés par type d'espace, photos légendées, propositions priorisées, synthèse, suite à donner, aperçu imprimable/PDF et envoi au client. Choix d'un client existant facultatif. Enregistrement automatique sur le serveur, **menu visible uniquement pour les comptes autorisés par le droit dédié « Compte rendu »** (administrateurs toujours autorisés).
 - **Administration** : éditeur interactif de la fiche d'intervention — ajout/suppression/réorganisation des cases du détail et des rubriques personnalisées (cases à cocher, textes, nombres, dates, heures) —, **dossier collaborateur** (identité, permis, fonction, responsable, droits, couleur, actif) et **parc de véhicules** (type, modèle, immatriculation).
 - **Auto-complétion client** : en saisissant quelques lettres, on sélectionne le client et son adresse d'intervention se préremplit.
 - **Statuts** : planifiée, terminée, annulée. Les interventions en retard sont mises en avant sur le tableau de bord.
@@ -363,7 +364,8 @@ Enfin, la section **Utilisateurs & droits** contrôle les accès :
 - **Administrateur** : accès complet, y compris Administration ;
 - **Éditeur** : peut consulter et modifier clients/interventions, sans accéder à l'Administration ;
 - **Lecteur** : consultation seule ;
-- une case **Envoi client** autorise en plus l'envoi de la fiche par e-mail.
+- une case **Envoi client** autorise en plus l'envoi de la fiche par e-mail ;
+- une case **Compte rendu** donne accès au menu « Compte rendu » (assistant de visite des espaces verts), indépendamment du rôle.
 
 Un collaborateur peut être **relié à un compte de connexion** depuis sa fiche. Les actions sur le planning (indisponibilités, vacances) sont alors limitées à lui-même et à son équipe (lui et ses responsables directs ou indirects) ; un administrateur garde accès à tous. Le droit « envoi client » du collaborateur s'ajoute à celui du compte.
 
@@ -401,11 +403,12 @@ src/
   validation.ts       schémas Zod de toutes les entrées
   errors.ts           AppError et conversion des messages
   logger.ts           journalisation horodatée
-  db/database.ts      connexion SQLite (WAL) et migrations 001 → 012
+  db/database.ts      connexion SQLite (WAL) et migrations 001 → 013
   repositories/
     client-repository.ts, client-contact-repository.ts, intervention-repository.ts,
     intervention-photo-repository.ts, employee-repository.ts, vehicle-repository.ts,
-    planning-block-repository.ts, user-repository.ts, audit-repository.ts
+    planning-block-repository.ts, visit-report-repository.ts,
+    user-repository.ts, audit-repository.ts
   services/
     calendar-service.ts       génération ICS + liens Google Agenda
     client-xlsx.ts            import/export ExcelJS
@@ -431,12 +434,13 @@ src/
       clients.ts      CRUD clients/contacts, import, export, fusion, suppression groupée
       planning.ts     agenda semaine/mois, interventions, blocs, vacances, photos, facturation, envoi
       admin.ts        utilisateurs, collaborateurs, e-mail collaborateur, véhicules, éditeur de fiche
+      reports.ts      comptes rendus de visite (assistant 4 étapes, photos, SMTP)
       feed.ts         /planning/feed/:token (flux ICS public)
-views/                templates EJS (partials/, dashboard, login, error, clients/, interventions/, planning/, admin/)
-public/               css/app.css, js/app.js, favicon.svg
+views/                templates EJS (partials/, dashboard, login, error, clients/, interventions/, planning/, admin/, reports/)
+public/               css/app.css, js/app.js, js/reports.js, favicon.svg
 docs/                 dossier-clients.md (analyse du CSV historique)
-test/                 11 fichiers node:test (base en mémoire)
-scripts/              check-node.mjs, hash-password.ts
+test/                 12 fichiers node:test (base en mémoire)
+scripts/              check-node.mjs, hash-password.ts, backup-db.mjs
 config/               app.example.yaml (+ app.yaml local, non versionné)
 data/                 5customs-field.sqlite, uploads/, imports/ (non versionné)
 ```
@@ -454,7 +458,7 @@ npm start          # exécution du build
 npm run backup-db  # snapshot SQLite cohérent pour Git (application arrêtée)
 ```
 
-Les tests couvrent la génération iCalendar (échappement, pliage UTF-8, fuseaux), les liens Google Agenda, la configuration de la fiche, la fusion de clients et le cycle de vie des données (client → intervention, checklist, cascade). Ils utilisent une base SQLite en mémoire.
+Les tests couvrent la génération iCalendar (échappement, pliage UTF-8, fuseaux), les liens Google Agenda, la configuration de la fiche, la fusion de clients, les droits (dont `can_write_report` et la hiérarchie `canManageEmployee`), les comptes rendus de visite (migration 013, état JSON, photos) et le cycle de vie des données (client → intervention, checklist, cascade). Ils utilisent une base SQLite en mémoire.
 
 ---
 
@@ -513,7 +517,8 @@ Cette section est destinée à un nouveau développeur ou à un LLM reprenant le
 
 | Sujet | Décision |
 | --- | --- |
-| Modèle de droits | **« Rôles + droit d'envoi (Recommandé) »** : rôles `admin`, `editor`, `viewer` + case `can_send_client_email`. |
+| Modèle de droits | **« Rôles + droit d'envoi (Recommandé) »** : rôles `admin`, `editor`, `viewer` + case `can_send_client_email` + case dédiée `can_write_report` (« Compte rendu »). |
+| Menu « Compte rendu » | Droit **dédié sur le compte utilisateur** (`users.can_write_report`, pas lié au rôle ; `admin` toujours autorisé), **autonome avec choix facultatif d'un client existant**. Modèle visuel : `https://herbiergreenflore.my.canva.site/compte-rendu-de-visite-espaces-verts` (assistant 4 étapes, palette olive `#294100` / jaune pâle `#faee9c` / vert pâle `#edf0e2`, logo greenflore). |
 | Édition de la fiche | « Fiches modèles » **supprimées** ; à la place un **éditeur interactif** dans Administration (cases du détail + rubriques/champs personnalisés), sauvegardé dans `app_settings`. La table `intervention_templates` reste en base pour compatibilité mais n'est plus exposée dans l'UI. |
 | Premier compte | `admin` / `change-me` issu de `config/app.yaml`, créé **uniquement au premier démarrage** si la table `users` est vide ; ensuite géré dans Administration via `npm run hash-password`. |
 | Collaborateur ↔ compte | **Un collaborateur = un compte** (index unique `idx_employees_user` sur `employees.user_id`). Les actions planning (indisponibilités, vacances) sont autorisées pour **lui-même** et ses **responsables directs ou indirects** ; `admin` peut tout faire. Le droit « envoi client » du collaborateur s'ajoute à celui du compte. |
@@ -551,25 +556,27 @@ Cette section est destinée à un nouveau développeur ou à un LLM reprenant le
 | 010 | `employees` complet (`first_name`, `last_name`, `license_categories` JSON, `license_number`, `function` `administrateur`/`conducteur_travaux`/`chef_equipe`/`ouvrier`/`apprenti`/`autre`, `function_other`, `manager_id`, `can_schedule`, `can_fill_report`, `can_send_client_email`, `can_drive`) ; tables `vehicles` (`VL`, `fourgonnette`, `fourgon`, `benne`, `PL`) et `planning_blocks` (`indisponibilite`, `deplacement`, `formation`, `fournitures`, `autre`) |
 | 011 | `employees.email_pro`, `employees.email_personal`, `planning_blocks.reason` (maladie, absence, vacances, autre) |
 | 012 | `employees.user_id` → `users(id)` `ON DELETE SET NULL`, index unique partiel `idx_employees_user` |
+| 013 | `users.can_write_report` ; tables `visit_reports` (`client_id`, `state` JSON, `created_by`, timestamps) et `visit_report_photos` (`zone_id`, `filename`, `caption`, cascade) |
 
 **Conventions de stockage** : montants en **centimes**, durées en **minutes**, dates en ISO `AAAA-MM-JJ`, instants en ISO UTC (`DateTime.toUTC().toISO()`), horaires locaux `HH:mm` au quart d'heure, signatures en data URLs, coordonnées JSON dans `app_settings` et `custom_fields`. `reference` (n° client) n'est **pas unique** (le CSV historique contient deux n° 11).
 
 ## 4. Architecture, middleware et inventory des routes
 
-`src/index.ts` → `loadConfig()` → `createContext()` → `startWebServer()`. `createWebApp()` (`src/web/server.ts`) applique dans l'ordre : Helmet (CSP stricte, HSTS si HTTPS), `express.static(public)`, `express.urlencoded`, `cookie-session` (`5cf.sid`, 8 h, HttpOnly, SameSite=Lax, Secure en production HTTPS), `createLocalsMiddleware`, `csrfMiddleware`, `/health`, `authRouter`, `feedRouter` (avant auth), `createRequireAuth` (recharge l'utilisateur et ses droits à chaque requête), blocage global des méthodes non-GET pour `viewer`, puis `dashboardRouter`, `planningRouter`, `clientsRouter`, `adminRouter`, 404 et gestionnaire d'erreurs.
+`src/index.ts` → `loadConfig()` → `createContext()` → `startWebServer()`. `createWebApp()` (`src/web/server.ts`) applique dans l'ordre : Helmet (CSP stricte, HSTS si HTTPS), `express.static(public)`, `express.urlencoded`, `express.json` (2 Mo, état JSON des comptes rendus), `cookie-session` (`5cf.sid`, 8 h, HttpOnly, SameSite=Lax, Secure en production HTTPS), `createLocalsMiddleware`, `csrfMiddleware`, `/health`, `authRouter`, `feedRouter` (avant auth), `createRequireAuth` (recharge l'utilisateur et ses droits à chaque requête), blocage global des méthodes non-GET pour `viewer`, puis `dashboardRouter`, `planningRouter`, `clientsRouter`, `adminRouter`, 404 et gestionnaire d'erreurs.
 
 **Sécurité** : mots de passe scrypt (`src/util/passwords.ts`), CSRF sur tous les POST, `LoginThrottle` (5 échecs / 15 min par IP), `safeNextPath` contre les redirections ouvertes, `requireAdmin` sur `/admin*`, `requireSendPermission` sur l'envoi client.
 
 **Permissions effectives** :
 
-- `admin` : tout, y compris Administration ;
-- `editor` : lecture + écriture sur clients/interventions/planning, pas d'Administration, envoi client seulement si `can_send_client_email` ;
+- `admin` : tout, y compris Administration et Compte rendu ;
+- `editor` : lecture + écriture sur clients/interventions/planning, pas d'Administration, envoi client si `can_send_client_email`, accès au menu « Compte rendu » uniquement si `can_write_report` ;
 - `viewer` : GET/HEAD seulement ;
 - `canManageEmployee(user, employeeId, employees)` (`src/web/auth.ts`) : `admin` → tout ; sinon `employeeId === user.employeeId` ou `user.employeeId` présent dans la chaîne `manager_id` ascendante de l'employé cible (with cycle guard). Appliqué à la création, modification, suppression des `planning_blocks` et des vacances, et au filtrage des sélecteurs dans `views/planning/week.ejs`.
 
 **Routes** :
 
 - `auth.ts` : `GET/POST /login`, `POST /logout`
+- `reports.ts` (middleware `can(user, 'write_report')` sur toutes les routes) : `GET /reports`, `POST /reports`, `GET/POST /reports/:id`, `POST /reports/:id/delete`, `POST /reports/:id/photos`, `GET /reports/:id/photos/:photoId`, `POST /reports/:id/photos/:photoId/(caption|delete)`, `POST /reports/:id/mail`
 - `feed.ts` : `GET /planning/feed/:token` (flux ICS public, 404 si `calendar.feedToken` vide)
 - `dashboard.ts` : `GET /`
 - `clients.ts` : `GET /clients`, `/new`, `/:id`, `/:id/edit`, `GET /clients/export.xlsx`, `GET/POST /clients/import`, `GET /clients/import/:token`, `POST /clients/import/:token(/cancel)`, `POST /clients`, `/clients/:id`, `/clients/:id/contacts`, `/clients/:id/contacts/:contactId/(primary|delete)`, `/clients/merge`, `/clients/delete-selection`, `/clients/:id/merge`, `/clients/:id/delete`
@@ -590,7 +597,9 @@ Cette section est destinée à un nouveau développeur ou à un LLM reprenant le
 
 **Éditeur de fiche** : `sheet-config-service.ts` stocke `SheetConfig` (`workTypes: string[]`, `sections: SheetSection[]` avec champs `checkbox|text|textarea|number|date|time`) dans `app_settings` ; formulaire et fiche imprimable sont générés depuis cette config ; les valeurs saisies sont conservées par intervention dans `custom_fields` ; bouton de réinitialisation.
 
-**E-mails** : `mail-service.ts` (nodemailer) désactivé tant que `mail.enabled` est `false` ; deux usages : envoi de la fiche au client (droit `send_client_email`) et envoi à un collaborateur sur ses adresses `email_pro` / `email_personal` (`POST /admin/employees/:id/mail`, destinataire strictement limité aux adresses enregistrées).
+**E-mails** : `mail-service.ts` (nodemailer) désactivé tant que `mail.enabled` est `false` ; trois usages : envoi de la fiche au client (droit `send_client_email`), envoi à un collaborateur sur ses adresses `email_pro` / `email_personal` (`POST /admin/employees/:id/mail`, destinataire strictement limité aux adresses enregistrées), et envoi du compte rendu de visite (`POST /reports/:id/mail`, si SMTP + droit `send_client_email` ; sinon `mailto:` et copie de texte côté client).
+
+**Compte rendu de visite** (`src/web/routes/reports.ts`, `src/repositories/visit-report-repository.ts`, `views/reports/`, `public/js/reports.js`, styles `.rw-*` dans `public/css/app.css`) : assistant 4 étapes (`1 · Visite`, `2 · Diagnostic`, `3 · Propositions`, `4 · Compte rendu`) avec sauvegarde automatique `POST /reports/:id` (JSON `_csrf` + `client_id` + `state` validé par `visitReportStateSchema`), photos stockées dans `data/uploads` et référencées par `visit_report_photos` (source de vérité ; jointes aux zones à l'affichage), aperçu imprimable/PDF (`@media print`), et palette Canva Greenflore. Le JSON initial est injecté dans `views/reports/wizard.ejs` avec `<` échappé en `\\u003c`.
 
 ## 6. Configuration, Docker et déploiement reproductible
 
@@ -613,17 +622,17 @@ docker compose logs -f
 curl http://127.0.0.1:3001/health
 ```
 
-**Migration d'une installation existante** : arrêter (`docker compose stop field`), sauvegarder `data/` + `config/app.yaml`, `docker compose up -d --build` (les migrations 001→012 s'appliquent au démarrage), vérifier les logs et `/health`. Pour restaurer sur une autre machine, le clone apporte déjà `data/5customs-field.sqlite` ; copier en plus `data/uploads/` (photos), `data/imports/` si besoin et `config/app.yaml` (jamais versionné). Pour publier une nouvelle version de la base : `docker compose stop field`, `npm run backup-db`, `git add data/5customs-field.sqlite && git commit && git push`, `docker compose start field`.
+**Migration d'une installation existante** : arrêter (`docker compose stop field`), sauvegarder `data/` + `config/app.yaml`, `docker compose up -d --build` (les migrations 001→013 s'appliquent au démarrage), vérifier les logs et `/health`. Pour restaurer sur une autre machine, le clone apporte déjà `data/5customs-field.sqlite` ; copier en plus `data/uploads/` (photos), `data/imports/` si besoin et `config/app.yaml` (jamais versionné). Pour publier une nouvelle version de la base : `docker compose stop field`, `npm run backup-db`, `git add data/5customs-field.sqlite && git commit && git push`, `docker compose start field`.
 
 ## 7. Vérification et recette
 
 ```bash
 npm run typecheck   # tsc -p tsconfig.check.json --noEmit (src + test + scripts)
-npm test            # node --test --import tsx test/*.test.ts → 30 tests, base :memory:
+npm test            # node --test --import tsx test/*.test.ts → 32 tests, base :memory:
 npm run build       # tsc -p tsconfig.json → dist/
 ```
 
-Tests existants : `calendar`, `contact-service`, `forms`, `merge`, `migration`, `planning`, `repositories`, `sheet-config`, `staging`, `users` (rôles + hiérarchie `canManageEmployee`), `xlsx` (aller-retour export/import).
+Tests existants : `calendar`, `contact-service`, `forms`, `merge`, `migration`, `planning`, `repositories`, `reports` (migration 013, état JSON, photos), `sheet-config`, `staging`, `users` (rôles + `can_write_report` + hiérarchie `canManageEmployee`), `xlsx` (aller-retour export/import).
 
 Recette web minimale après démarrage sur un port de test (`PORT=3111 DATABASE_PATH=/tmp/... node dist/index.js`) :
 
@@ -658,5 +667,5 @@ Recette web minimale après démarrage sur un port de test (`PORT=3111 DATABASE_
 3. Écrire `src/types.ts`, `src/validation.ts`, `src/util/*`, les repositories, puis les services (ICS + Google Agenda, import/export XLSX, fusion, éditeur de fiche, planning, photos, mail).
 4. Écrire `src/web/auth.ts` (rôles, `canManageEmployee`, CSRF, throttle), `server.ts` (middleware dans l'ordre ci-dessus), `forms.ts`, `locals.ts` et les 6 routeurs.
 5. Écrire les vues EJS (`partials/head|foot`, `dashboard`, `login`, `error`, `clients/*`, `interventions/*`, `planning/*`, `admin/*`) et `public/css/app.css` + `public/js/app.js` (thème vert clair, responsive < 640 px, agenda semaine drag/resize + `<dialog>` d'actions, signatures tactiles, autocomplétion).
-6. Écrire les 11 fichiers de tests `node:test` sur base `:memory:` ; valider `npm run typecheck`, `npm test` (30 tests), `npm run build` puis la recette web du §7.
+6. Écrire les 12 fichiers de tests `node:test` sur base `:memory:` ; valider `npm run typecheck`, `npm test` (32 tests), `npm run build` puis la recette web du §7.
 7. Initialiser le Git, vérifier qu'aucun secret n'est indexé (`config/app.yaml`, `.env`, WAL/SHM, `uploads/`, `imports/`), inclure le snapshot `data/5customs-field.sqlite` généré par `npm run backup-db`, pousser sur `main`, et documenter tout écart par rapport à cette checklist dans ce README.

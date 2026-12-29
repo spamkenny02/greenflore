@@ -14,6 +14,7 @@ export interface SessionUser {
   username: string;
   role: UserRole;
   canSendClientEmail: boolean;
+  canWriteReport: boolean;
   employeeId: number | null;
 }
 
@@ -61,7 +62,7 @@ export function takeFlash(req: Request): FlashMessage | null {
   return flash;
 }
 
-export type Permission = 'admin' | 'edit' | 'send_client_email';
+export type Permission = 'admin' | 'edit' | 'send_client_email' | 'write_report';
 
 export function can(user: SessionUser | null, permission: Permission): boolean {
   if (!user) return false;
@@ -69,6 +70,7 @@ export function can(user: SessionUser | null, permission: Permission): boolean {
   if (user.role === 'viewer') return false;
   if (permission === 'admin') return false;
   if (permission === 'send_client_email') return user.canSendClientEmail;
+  if (permission === 'write_report') return user.canWriteReport;
   return true;
 }
 
@@ -124,6 +126,7 @@ export function createRequireAuth(ctx: AppContext) {
       role: record.role,
       canSendClientEmail:
         record.can_send_client_email || Boolean(employee?.can_send_client_email),
+      canWriteReport: record.can_write_report,
       employeeId: employee?.id ?? null,
     };
     next();

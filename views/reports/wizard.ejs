@@ -1,0 +1,35 @@
+<div
+  class="rw"
+  data-report-root
+  data-report-id="<%= report.id %>"
+  data-csrf="<%= csrfToken %>"
+  data-can-send-email="<%= canSendEmail ? '1' : '0' %>"
+  data-mail-from="<%= mailFrom %>"
+>
+  <div class="rw__head">
+    <div>
+      <div class="rw__kick">Compte rendu de visite – Espaces verts</div>
+      <h1 data-rw-title><%= state.info.client || 'Nouveau compte rendu' %></h1>
+      <div class="rw__sub" data-rw-sub></div>
+    </div>
+    <div class="rw__head-tools">
+      <span class="rw__status" data-rw-status>✓ Enregistré</span>
+      <a class="btn btn--ghost btn--sm" href="/reports">← Tous les comptes rendus</a>
+    </div>
+  </div>
+
+  <nav class="rw__steps" data-rw-nav aria-label="Étapes du compte rendu"></nav>
+  <main class="rw__main" data-rw-main></main>
+
+  <div class="rw__foot">
+    <button class="btn btn--ghost" type="button" data-rw-prev>← Précédent</button>
+    <button class="btn btn--primary" type="button" data-rw-next>Suivant →</button>
+  </div>
+</div>
+
+<script type="application/json" id="rw-initial"><%- stateJson %></script>
+<script type="application/json" id="rw-constants"><%- constantsJson %></script>
+<script type="application/json" id="rw-clients"><%- clientsJson %></script>
+<script src="/js/reports.js" defer></script>
+
+<%- include('../partials/foot') %>

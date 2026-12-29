@@ -3,6 +3,7 @@ import {
   EMPLOYEE_FUNCTIONS,
   LICENSE_CATEGORIES,
   PLANNING_BLOCK_TYPES,
+  REPORT_KINDS,
   VEHICLE_TYPES,
 } from './types.js';
 
@@ -174,6 +175,73 @@ export const employeeInputSchema = z.object({
   canFillReport: z.boolean(),
   canSendClientEmail: z.boolean(),
   canDrive: z.boolean(),
+});
+
+const reportText = (max: number) => z.string().max(max).default('');
+
+/** État JSON d'un compte rendu de visite ; les photos vivent en base, pas dans ce JSON. */
+export const visitReportStateSchema = z.object({
+  step: z.coerce.number().int().min(0).max(3).default(0),
+  info: z
+    .object({
+      kind: z.enum(REPORT_KINDS).default('Résidence'),
+      date: reportText(20),
+      heure: reportText(10),
+      visiteur: reportText(120),
+      client: reportText(200),
+      syndic: reportText(200),
+      syndicContact: reportText(120),
+      syndicFonction: reportText(120),
+      syndicTel: reportText(60),
+      syndicMail: reportText(190),
+      siteNom: reportText(120),
+      siteFonction: reportText(120),
+      siteTel: reportText(60),
+      siteMail: reportText(190),
+      contact: reportText(200),
+      adresse: reportText(300),
+      surface: reportText(40),
+      surfaceNR: z.boolean().default(true),
+      demandeurs: z.array(z.string().max(120)).max(20).default([]),
+      demandeurAutre: reportText(300),
+      meteo: reportText(120),
+      acces: reportText(300),
+      objet: reportText(5000),
+    })
+    .prefault({}),
+  zones: z
+    .array(
+      z.object({
+        id: z.string().max(40),
+        nom: reportText(120),
+        type: reportText(60),
+        etat: reportText(40),
+        probs: z.array(z.string().max(120)).max(40).default([]),
+        probAutre: reportText(300),
+        typeAutre: reportText(120),
+        obs: reportText(5000),
+      }),
+    )
+    .max(50)
+    .default([]),
+  props: z
+    .array(
+      z.object({
+        id: z.string().max(40),
+        titre: reportText(200),
+        zone: reportText(40),
+        prio: reportText(40),
+        delai: reportText(120),
+        actions: z.array(z.string().max(120)).max(10).default([]),
+        actionAutre: reportText(300),
+        desc: reportText(5000),
+      }),
+    )
+    .max(100)
+    .default([]),
+  synth: reportText(10000),
+  suite: reportText(10000),
+  to: reportText(190),
 });
 
 export const vehicleInputSchema = z.object({

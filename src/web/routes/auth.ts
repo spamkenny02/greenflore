@@ -82,6 +82,7 @@ export function authRouter(ctx: AppContext): Router {
         role: record.role,
         canSendClientEmail:
           record.can_send_client_email || Boolean(employee?.can_send_client_email),
+        canWriteReport: record.can_write_report,
         employeeId: employee?.id ?? null,
       },
       csrf: randomBytes(24).toString('base64url'),

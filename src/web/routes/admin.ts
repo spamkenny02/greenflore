@@ -47,6 +47,7 @@ export function adminRouter(ctx: AppContext): Router {
         passwordHash: hashPassword(password),
         role: roleFrom(body.role),
         canSendClientEmail: body.can_send_client_email === 'on',
+        canWriteReport: body.can_write_report === 'on',
         active: true,
       });
       ctx.audit.log(actor(req), 'admin.user.create', `utilisateur #${user.id} · ${user.username}`);
@@ -103,6 +104,7 @@ export function adminRouter(ctx: AppContext): Router {
         username,
         role,
         canSendClientEmail: body.can_send_client_email === 'on',
+        canWriteReport: body.can_write_report === 'on',
         active,
         passwordHash: password ? hashPassword(password) : null,
       });

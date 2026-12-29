@@ -10,6 +10,7 @@ import { InterventionRepository } from './repositories/intervention-repository.j
 import { InterventionPhotoRepository } from './repositories/intervention-photo-repository.js';
 import { PlanningBlockRepository } from './repositories/planning-block-repository.js';
 import { UserRepository } from './repositories/user-repository.js';
+import { VisitReportRepository } from './repositories/visit-report-repository.js';
 import { VehicleRepository } from './repositories/vehicle-repository.js';
 import { CalendarService } from './services/calendar-service.js';
 import { ClientContactService } from './services/client-contact-service.js';
@@ -30,6 +31,7 @@ export interface AppContext {
   users: UserRepository;
   vehicles: VehicleRepository;
   planningBlocks: PlanningBlockRepository;
+  reports: VisitReportRepository;
   audit: AuditRepository;
   calendar: CalendarService;
   merge: ClientMergeService;
@@ -65,6 +67,7 @@ export function createContext(config: AppConfig): AppContext {
     users: new UserRepository(db),
     vehicles: new VehicleRepository(db),
     planningBlocks: new PlanningBlockRepository(db),
+    reports: new VisitReportRepository(db),
     audit: new AuditRepository(db),
     calendar: new CalendarService(config),
     merge: new ClientMergeService(db, clients, contacts),

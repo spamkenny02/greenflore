@@ -15,7 +15,7 @@
   <div class="panel__head">
     <div>
       <h2>Utilisateurs & droits</h2>
-      <p>Administrateur : tout · Éditeur : opérations · Lecteur : consultation. La case « envoi client » autorise l'e-mail des fiches.</p>
+      <p>Administrateur : tout · Éditeur : opérations · Lecteur : consultation. « Envoi client » autorise l'e-mail des fiches ; « Compte rendu » donne accès au menu de visite des espaces verts.</p>
     </div>
   </div>
 
@@ -32,6 +32,9 @@
           </select>
           <label class="checkbox-line">
             <input type="checkbox" name="can_send_client_email" <%= user.can_send_client_email ? 'checked' : '' %>> Envoi client
+          </label>
+          <label class="checkbox-line">
+            <input type="checkbox" name="can_write_report" <%= user.can_write_report ? 'checked' : '' %>> Compte rendu
           </label>
           <label class="checkbox-line">
             <input type="checkbox" name="active" <%= user.active ? 'checked' : '' %>> Actif
@@ -58,6 +61,9 @@
     </select>
     <label class="checkbox-line">
       <input type="checkbox" name="can_send_client_email"> Envoi client
+    </label>
+    <label class="checkbox-line">
+      <input type="checkbox" name="can_write_report"> Compte rendu
     </label>
     <button class="btn btn--primary btn--sm" type="submit">Ajouter</button>
   </form>

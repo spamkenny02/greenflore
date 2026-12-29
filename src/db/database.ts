@@ -302,6 +302,36 @@ export const MIGRATIONS: string[] = [
   CREATE UNIQUE INDEX IF NOT EXISTS idx_employees_user
     ON employees(user_id) WHERE user_id IS NOT NULL;
   `,
+  // 013 : droit dédié « Compte rendu » et comptes rendus de visite
+  // (assistant en 4 étapes inspiré du modèle Canva Greenflore).
+  `
+  ALTER TABLE users ADD COLUMN can_write_report INTEGER NOT NULL DEFAULT 0;
+
+  CREATE TABLE IF NOT EXISTS visit_reports (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    client_id INTEGER REFERENCES clients(id) ON DELETE SET NULL,
+    state TEXT NOT NULL DEFAULT '{}',
+    created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_visit_reports_client ON visit_reports(client_id);
+  CREATE INDEX IF NOT EXISTS idx_visit_reports_updated ON visit_reports(updated_at DESC);
+
+  CREATE TABLE IF NOT EXISTS visit_report_photos (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    report_id INTEGER NOT NULL REFERENCES visit_reports(id) ON DELETE CASCADE,
+    zone_id TEXT NOT NULL,
+    filename TEXT NOT NULL,
+    original_name TEXT NOT NULL,
+    mime TEXT NOT NULL,
+    size INTEGER NOT NULL,
+    caption TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_visit_report_photos_report
+    ON visit_report_photos(report_id);
+  `,
 ];
 
 export type Database = DatabaseSync;
