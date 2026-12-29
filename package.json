@@ -16,7 +16,8 @@
     "prestart": "node scripts/check-node.mjs",
     "typecheck": "tsc -p tsconfig.check.json --noEmit",
     "test": "node --test --import tsx test/*.test.ts",
-    "hash-password": "tsx scripts/hash-password.ts"
+    "hash-password": "tsx scripts/hash-password.ts",
+    "backup-db": "node scripts/backup-db.mjs"
   },
   "keywords": [
     "greenflore",

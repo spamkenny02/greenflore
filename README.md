@@ -192,6 +192,19 @@ cp data/5customs-field.sqlite "data/backup-$(date +%F).sqlite"
 docker compose start field
 ```
 
+**La base est aussi versionnée dans Git** (`data/5customs-field.sqlite`, snapshot cohérent) pour pouvoir reproduire l'installation ailleurs. Elle contient les données réelles (clients, contacts, interventions, collaborateurs, journal) : le dépôt étant **privé**, ne le rends pas public. `config/app.yaml`, `.env`, les fichiers `*-wal`/`*-shm`, `data/uploads/` (photos) et `data/imports/` restent **exclus du Git**.
+
+Pour mettre à jour le snapshot versionné (application arrêtée, afin de consolider le WAL sans risque de corruption) :
+
+```bash
+docker compose stop field
+npm run backup-db          # PRAGMA wal_checkpoint(TRUNCATE) + VACUUM INTO + vérification d'intégrité
+git add data/5customs-field.sqlite
+git commit -m "Sauvegarde de la base"
+git push
+docker compose start field
+```
+
 Le schéma est versionné par migrations (`PRAGMA user_version`) et s'applique automatiquement au démarrage.
 
 ---
@@ -207,12 +220,13 @@ cp config/app.example.yaml config/app.yaml   # puis adapte les secrets
 cp .env.example .env
 mkdir -p data
 sudo chown -R 1000:1000 data   # le conteneur tourne avec l'utilisateur node (UID 1000)
+# data/5customs-field.sqlite est déjà présent dans le clone (snapshot versionné)
 
 docker compose up -d --build
 docker compose logs -f
 ```
 
-> `config/app.yaml`, `.env`, `data/` et `node_modules/` sont volontairement **exclus du Git** : chaque installation garde ses propres secrets et sa propre base SQLite.
+> `config/app.yaml`, `.env`, `node_modules/`, `data/uploads/`, `data/imports/` et les fichiers WAL/SHM sont **exclus du Git** : chaque installation garde ses propres secrets, photos et fichiers temporaires. La base `data/5customs-field.sqlite`, elle, est incluse comme snapshot ; copie `data/uploads/` séparément s'il y a des photos.
 
 Le `docker-compose.yml` fourni :
 
@@ -436,6 +450,7 @@ npm run typecheck  # TypeScript strict (src + tests + scripts)
 npm test           # tests node:test
 npm run build      # compilation dans dist/
 npm start          # exécution du build
+npm run backup-db  # snapshot SQLite cohérent pour Git (application arrêtée)
 ```
 
 Les tests couvrent la génération iCalendar (échappement, pliage UTF-8, fuseaux), les liens Google Agenda, la configuration de la fiche, la fusion de clients et le cycle de vie des données (client → intervention, checklist, cascade). Ils utilisent une base SQLite en mémoire.
@@ -579,7 +594,7 @@ Cette section est destinée à un nouveau développeur ou à un LLM reprenant le
 
 `config/app.example.yaml` et `.env.example` sont les seuls fichiers de config versionnés. `src/config.ts` charge le YAML (`APP_CONFIG_PATH`, défaut `./config/app.yaml`), applique les surcharges d'environnement et **refuse de démarrer** sans fichier YAML. En `NODE_ENV=production`, `sessionSecret` (≥ 32 caractères, pas la valeur d'exemple) et `password`/`passwordHash` (pas `change-me`) sont obligatoires ; `calendar.feedToken` ≥ 16 caractères si renseigné.
 
-`Dockerfile` : 2 étapes `node:24-alpine` (build `npm ci && npm run build && npm prune --omit=dev` ; runtime `tini`, `USER node`, `COPY` de `dist`, `views`, `public`, `config/app.example.yaml`, `HEALTHCHECK /health`, `EXPOSE 3000`, `VOLUME /app/data`). `.dockerignore` exclut `node_modules`, `dist`, `data`, `config/app.yaml`, `.env`, `.git`, `*.log`, `test`. `.gitignore` exclut `node_modules/`, `dist/`, `data/`, `config/app.yaml`, `.env`, `*.log`, `.DS_Store`.
+`Dockerfile` : 2 étapes `node:24-alpine` (build `npm ci && npm run build && npm prune --omit=dev` ; runtime `tini`, `USER node`, `COPY` de `dist`, `views`, `public`, `config/app.example.yaml`, `HEALTHCHECK /health`, `EXPOSE 3000`, `VOLUME /app/data`). `.dockerignore` exclut `node_modules`, `dist`, `data`, `config/app.yaml`, `.env`, `.git`, `*.log`, `test`. `.gitignore` exclut `node_modules/`, `dist/`, `config/app.yaml`, `.env`, `*.log`, `.DS_Store`, `data/*` **sauf** `data/5customs-field.sqlite` (snapshot versionné via `npm run backup-db`, script `scripts/backup-db.mjs` : `wal_checkpoint(TRUNCATE)` + `VACUUM INTO` + `integrity_check` + remplacement atomique).
 
 **Reproduction depuis le Git sur une machine neuve** :
 
@@ -596,7 +611,7 @@ docker compose logs -f
 curl http://127.0.0.1:3001/health
 ```
 
-**Migration d'une installation existante** : arrêter (`docker compose stop field`), sauvegarder `data/` + `config/app.yaml`, `docker compose up -d --build` (les migrations 001→012 s'appliquent au démarrage), vérifier les logs et `/health`. Pour restaurer sur une autre machine, copier `data/` (base + `uploads/` + `imports/`) et `config/app.yaml` après le clone.
+**Migration d'une installation existante** : arrêter (`docker compose stop field`), sauvegarder `data/` + `config/app.yaml`, `docker compose up -d --build` (les migrations 001→012 s'appliquent au démarrage), vérifier les logs et `/health`. Pour restaurer sur une autre machine, le clone apporte déjà `data/5customs-field.sqlite` ; copier en plus `data/uploads/` (photos), `data/imports/` si besoin et `config/app.yaml` (jamais versionné). Pour publier une nouvelle version de la base : `docker compose stop field`, `npm run backup-db`, `git add data/5customs-field.sqlite && git commit && git push`, `docker compose start field`.
 
 ## 7. Vérification et recette
 
@@ -620,7 +635,7 @@ Recette web minimale après démarrage sur un port de test (`PORT=3111 DATABASE_
 
 ## 8. Dépôt Git et OpenCode
 
-- **Dépôt** : `https://github.com/spamkenny02/greenflore.git` (privé), branche `main`, commit initial `43db883` contenant tout le code (94 fichiers) sans secrets ni données.
+- **Dépôt** : `https://github.com/spamkenny02/greenflore.git` (privé), branche `main`, commits `43db883` (code, 94 fichiers) et `012d0fe` (README de reprise) ; la base `data/5customs-field.sqlite` est également versionnée comme snapshot cohérent (données réelles → dépôt **privé obligatoire**, ne jamais rendre public ; `config/app.yaml` et `.env` ne sont pas versionnés).
 - **Plugin Git OpenCode** : `@azatakmyradov/opencode-git-plugin` v0.2.0 installé globalement dans `/root/.config/opencode/opencode.json` (`opencode plugin add ...`, puis `opencode service restart`). Fournit `/commit`, `/new-branch`, `/pr` et des hooks de sécurité Git (interdiction de `--no-verify`, éditeurs non interactifs). OpenCode V2 a déjà le support Git natif (`opencode.vcs.git` : statut, diff, worktrees, snapshots `/undo`).
 - **Authentification Git** : `credential.helper` local au dépôt pointant vers `/root/.config/opencode/opencode/.git-credentials` (mode 600, hors dépôt, dans la config montée du NAS). Le fine-grained PAT GitHub doit avoir **Contents : Read and write** sur `spamkenny02/greenflore` ; avec `Contents : Read` seul, `git push` échoue en `403 Write access to repository not granted`. **Le token communiqué dans la conversation doit être révoqué** et remplacé si de nouveaux push sont nécessaires.
 - Pour un nouveau contributeur : `git clone`, puis `git config credential.helper store` ou `gh auth login`.
@@ -642,4 +657,4 @@ Recette web minimale après démarrage sur un port de test (`PORT=3111 DATABASE_
 4. Écrire `src/web/auth.ts` (rôles, `canManageEmployee`, CSRF, throttle), `server.ts` (middleware dans l'ordre ci-dessus), `forms.ts`, `locals.ts` et les 6 routeurs.
 5. Écrire les vues EJS (`partials/head|foot`, `dashboard`, `login`, `error`, `clients/*`, `interventions/*`, `planning/*`, `admin/*`) et `public/css/app.css` + `public/js/app.js` (thème vert clair, responsive < 640 px, agenda semaine drag/resize + `<dialog>` d'actions, signatures tactiles, autocomplétion).
 6. Écrire les 11 fichiers de tests `node:test` sur base `:memory:` ; valider `npm run typecheck`, `npm test` (30 tests), `npm run build` puis la recette web du §7.
-7. Initialiser le Git, vérifier qu'aucun secret/`data/` n'est indexé, pousser sur `main`, et documenter tout écart par rapport à cette checklist dans ce README.
+7. Initialiser le Git, vérifier qu'aucun secret n'est indexé (`config/app.yaml`, `.env`, WAL/SHM, `uploads/`, `imports/`), inclure le snapshot `data/5customs-field.sqlite` généré par `npm run backup-db`, pousser sur `main`, et documenter tout écart par rapport à cette checklist dans ce README.

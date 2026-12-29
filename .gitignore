@@ -1,7 +1,11 @@
 node_modules/
 dist/
-data/
 config/app.yaml
 .env
 *.log
 .DS_Store
+
+# La base est versionnée comme snapshot cohérent (voir npm run backup-db).
+# Les fichiers WAL/SHM, les photos et les imports restent locaux.
+data/*
+!data/5customs-field.sqlite
