@@ -8,7 +8,7 @@
  *   npm run backup-db
  *   git add data/5customs-field.sqlite && git commit -m "..." && git push
  */
-import { existsSync, rmSync, renameSync } from 'node:fs';
+import { chmodSync, chownSync, existsSync, rmSync, renameSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 
@@ -18,6 +18,7 @@ if (!existsSync(dbPath)) {
   process.exit(1);
 }
 
+const before = statSync(dbPath);
 const tmpPath = join(dirname(dbPath), '.5customs-field.sqlite.backup-tmp');
 rmSync(tmpPath, { force: true });
 const escaped = tmpPath.replaceAll("'", "''");
@@ -44,6 +45,18 @@ try {
 }
 
 renameSync(tmpPath, dbPath);
+// Le conteneur Docker tourne avec l'utilisateur node (UID/GID 1000) :
+// préserver ou restaurer la propriété afin que la base reste accessible en écriture.
+try {
+  if (process.getuid?.() === 0) {
+    chownSync(dbPath, before.uid === 0 ? 1000 : before.uid, before.gid === 0 ? 1000 : before.gid);
+  } else {
+    chownSync(dbPath, before.uid, before.gid);
+  }
+} catch {
+  // Propriétaire non modifiable (ex. système de fichiers sans chown) : on continue.
+}
+chmodSync(dbPath, 0o644);
 for (const suffix of ['-wal', '-shm']) {
   rmSync(`${dbPath}${suffix}`, { force: true });
 }

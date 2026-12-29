@@ -219,8 +219,9 @@ cd greenflore
 cp config/app.example.yaml config/app.yaml   # puis adapte les secrets
 cp .env.example .env
 mkdir -p data
-sudo chown -R 1000:1000 data   # le conteneur tourne avec l'utilisateur node (UID 1000)
+sudo chown -R 1000:1000 data   # obligatoire : le conteneur tourne avec l'utilisateur node (UID 1000)
 # data/5customs-field.sqlite est déjà présent dans le clone (snapshot versionné)
+# ⚠️ un git clone / pull en root rend la base propriété de root → chown indispensable avant `docker compose up`
 
 docker compose up -d --build
 docker compose logs -f
@@ -480,6 +481,7 @@ Checklist :
 | `auth.sessionSecret est obligatoire` | Génère un secret : `openssl rand -hex 32`. |
 | Connexion impossible | Vérifie `auth.username` et le couple `password` / `passwordHash`. |
 | `SQLITE_CANTOPEN` dans Docker | `sudo chown -R 1000:1000 data`. |
+| `attempt to write a readonly database` / `SQLITE_READONLY` au démarrage | Le snapshot `data/5customs-field.sqlite` issu du Git (ou généré en `root`) n'est pas writable par l'UID 1000 du conteneur. Correction : `sudo chown -R 1000:1000 data && sudo chmod 644 data/5customs-field.sqlite`, puis `docker compose restart field`. `npm run backup-db` conserve désormais la propriété `1000:1000`. |
 | Les dates sont décalées | Vérifie `app.timezone` et le fuseau du navigateur pour les imports. |
 | Google Agenda ne s'abonne pas à l'URL | L'URL doit être accessible depuis Internet ; sinon importe le fichier `.ics`. |
 | Session expirée / CSRF refusé | Recharge la page après un redémarrage ou une reconnexion. |

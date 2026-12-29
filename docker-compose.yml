@@ -12,7 +12,7 @@ services:
       # La base vit sur l'hôte, hors image et hors volume Docker.
       DATABASE_PATH: /app/data/5customs-field.sqlite
     ports:
-      - "${BIND_IP:-192.168.1.88}:${PORT:-3001}:${PORT:-3001}"
+      - "${BIND_IP:-0.0.0.0}:${PORT:-3001}:${PORT:-3001}"
     volumes:
       # Configuration externalisée (lecture seule).
       - ./config:/app/config:ro
