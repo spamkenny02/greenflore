@@ -7,7 +7,7 @@
   const reqField = (name) => isClientFieldRequired(values.kind, name);
   const fieldClass = (name, full = false, extra = '') =>
     ['field', full ? 'field--span2' : '', reqField(name) ? 'field--required' : '', extra].filter(Boolean).join(' ');
-  const reqMark = (name) => (reqField(name) ? ' <span class="req" aria-hidden="true">*</span>' : '');
+  const reqMark = (name) => (reqField(name) ? ' <small class="req">obligatoire</small>' : '');
   const errHtml = (name) =>
     errors[name] ? `<span class="field__error">${errors[name]}</span>` : '';
   const attrs = (name) => `${reqField(name) ? 'required' : ''}`;
@@ -68,7 +68,7 @@
 
   <section class="form-section" data-client-type-step>
     <div class="form-section__head">
-      <h2>Étape 1 · Type de client <span class="req">*</span></h2>
+      <h2>Étape 1 · Type de client <small class="req">obligatoire</small></h2>
       <p>Choisis le type : le formulaire s'adapte aux informations utiles.</p>
     </div>
     <div class="client-type-grid" role="radiogroup" aria-label="Type de client">

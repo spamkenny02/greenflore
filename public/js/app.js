@@ -365,7 +365,7 @@
       address.addEventListener('input', () => {
         clearTimeout(timer);
         const q = address.value.trim();
-        if (q.length < 5) {
+        if (q.length < 3) {
           close();
           return;
         }
@@ -380,15 +380,19 @@
             const data = await r.json();
             if (current !== seq) return;
             const features = data.features || [];
-            box.innerHTML = features
-              .map(
-                (f) =>
-                  `<li role="option" data-label="${escapeHtml(f.properties.label)}" data-cp="${escapeHtml(f.properties.postcode || '')}" data-city="${escapeHtml(f.properties.city || '')}">${escapeHtml(f.properties.label)}</li>`,
-              )
-              .join('');
-            box.hidden = features.length === 0;
+            box.innerHTML = features.length
+              ? features
+                  .map(
+                    (f) =>
+                      `<li role="option" data-label="${escapeHtml(f.properties.label)}" data-cp="${escapeHtml(f.properties.postcode || '')}" data-city="${escapeHtml(f.properties.city || '')}">${escapeHtml(f.properties.label)}</li>`,
+                  )
+                  .join('')
+              : '<li class="none">Aucune adresse trouvée — vous pouvez saisir l’adresse manuellement.</li>';
+            box.hidden = false;
           } catch {
-            close();
+            box.innerHTML =
+              '<li class="none">Suggestions indisponibles — vous pouvez saisir l’adresse manuellement.</li>';
+            box.hidden = false;
           }
         }, 300);
       });
