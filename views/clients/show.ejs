@@ -15,9 +15,9 @@
     copro_acces: 'Accès / digicode / consignes', syndic_type: 'Type de syndic',
     syndic_cabinet: 'Cabinet / nom du syndic', syndic_gestionnaire: 'Gestionnaire de la copropriété',
     syndic_tel: 'Téléphone du syndic', syndic_email: 'E-mail du syndic',
-    syndic_email_fact: 'E-mail de facturation', copro_ag: 'Prochaine assemblée générale',
-    cs_nom: 'Président(e) du conseil syndical', cs_tel: 'Téléphone du conseil syndical',
-    cs_email: 'E-mail du conseil syndical', contrat_annuel: "Contrat d'entretien à l'année",
+    syndic_email_fact: 'E-mail de facturation', syndic_adresse: 'Adresse du syndic',
+    copro_ag: 'Prochaine assemblée générale',
+    contrat_annuel: "Contrat d'entretien à l'année",
     ent_raison: 'Raison sociale', ent_enseigne: 'Nom commercial / enseigne',
     ent_forme: 'Forme juridique', ent_siren: 'SIREN', ent_siret: 'SIRET du siège',
     ent_tva: 'N° de TVA intracommunautaire', ent_naf: 'Code NAF / APE',
@@ -35,9 +35,18 @@
   };
   let extra = {};
   try { extra = JSON.parse(client.extra || '{}') || {}; } catch (e) { extra = {}; }
-  const extraEntries = Object.entries(extra).filter(([k, v]) =>
-    EXTRA_LABELS[k] && v !== '' && v !== false && v !== null && v !== undefined,
-  );
+  const CS_FIELD_LABELS = {
+    civilite: 'Civilité', nom: 'Nom', prenom: 'Prénom',
+    fonction: 'Fonction', tel: 'Téléphone', adresse: 'Adresse',
+  };
+  const extraLabel = (key) => {
+    if (EXTRA_LABELS[key]) return EXTRA_LABELS[key];
+    const m = String(key).match(/^cs(\d+)_(civilite|nom|prenom|fonction|tel|adresse)$/);
+    return m ? `Contact ${m[1]} · ${CS_FIELD_LABELS[m[2]]}` : null;
+  };
+  const extraEntries = Object.entries(extra)
+    .map(([k, v]) => [extraLabel(k), v])
+    .filter(([label, v]) => label && v !== '' && v !== false && v !== null && v !== undefined);
 %>
 
 <header class="page-head">
@@ -165,8 +174,8 @@
       <% if (canEdit) { %><a class="btn btn--ghost btn--sm" href="/clients/<%= client.id %>/edit">Modifier</a><% } %>
     </div>
     <dl class="detail-list">
-      <% for (const [key, value] of extraEntries) { %>
-        <div><dt><%= EXTRA_LABELS[key] || key %></dt><dd><%= typeof value === 'boolean' ? (value ? 'Oui' : 'Non') : value %></dd></div>
+      <% for (const [label, value] of extraEntries) { %>
+        <div><dt><%= label %></dt><dd><%= typeof value === 'boolean' ? (value ? 'Oui' : 'Non') : value %></dd></div>
       <% } %>
     </dl>
   </section>

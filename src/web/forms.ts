@@ -290,6 +290,15 @@ export function parseClientForm(
 
   // Champs obligatoires configurés par l'administration (par type de client).
   for (const field of requiredFields) {
+    // Contacts du conseil syndical : obligation identique pour chaque contact affiché.
+    if (field.startsWith('extra_cs_')) {
+      const suffix = field.slice('extra_cs_'.length);
+      const filled = Array.from({ length: 6 }, (_, i) => values.extra[`cs${i + 1}_${suffix}`]).some(
+        (v) => v !== undefined && v !== '',
+      );
+      if (!filled) errors[`extra_cs1_${suffix}`] = 'Champ obligatoire.';
+      continue;
+    }
     const value = field.startsWith('extra_')
       ? values.extra[field.slice('extra_'.length)]
       : body[field];

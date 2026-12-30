@@ -4,7 +4,9 @@
   // Helpers de champs : obligation configurable par type (orange dans le formulaire).
   const extraVal = (key) => (values.extra && values.extra[key] !== undefined ? values.extra[key] : '');
   const directVal = (name) => (values[name] !== undefined ? values[name] : '');
-  const reqField = (name) => isClientFieldRequired(values.kind, name);
+  let sectionKind = values.kind;
+  const reqField = (name) =>
+    isClientFieldRequired(sectionKind, name.replace(/^extra_cs\d+_/, 'extra_cs_'));
   const fieldClass = (name, full = false, extra = '') =>
     ['field', full ? 'field--span2' : '', reqField(name) ? 'field--required' : '', extra].filter(Boolean).join(' ');
   const reqMark = (name) => (reqField(name) ? ' <small class="req">obligatoire</small>' : '');
@@ -83,6 +85,7 @@
     <% if (errors.kind) { %><span class="field__error"><%= errors.kind %></span><% } %>
   </section>
 
+  <% sectionKind = values.kind; %>
   <section class="form-section">
     <div class="form-section__head">
       <h2>Étape 2 · Identité commune</h2>
@@ -90,8 +93,8 @@
     </div>
     <div class="form-grid">
       <%- df('N° client', 'reference', 'text', 'Ex. 21') %>
-      <%- df('Nom utilisé par Greenflore', 'display_name', 'text', 'Nom court affiché dans les listes, devis et planning.') %>
-      <%- df('Nom du client', 'name', 'text', '', false, 'autofocus data-hide-for="particulier"') %>
+      <%- df('Nom utilisé par Greenflore', 'display_name', 'text', 'Nom court affiché dans les listes, devis et planning.', false, 'data-hide-for="particulier,copropriete"') %>
+      <%- df('Nom du client', 'name', 'text', '', false, 'autofocus data-hide-for="particulier,copropriete"') %>
       <label class="field client-company-field" data-hide-for="particulier">
         <span class="field__label">Société</span>
         <input type="text" name="company" value="<%= values.company %>" maxlength="120" placeholder="Si différente du nom du client">
@@ -101,7 +104,8 @@
   </section>
 
   <% if (values.kind === 'particulier') { %>
-    <section class="form-section client-type-fields client-identity-box" data-kind="particulier">
+    <% sectionKind = 'particulier'; %>
+  <section class="form-section client-type-fields client-identity-box" data-kind="particulier">
       <div class="form-section__head">
         <h2>Identité · Particulier</h2>
         <p>Coordonnées, adresse du client, chantier et contrat éventuel.</p>
@@ -157,28 +161,101 @@
     </section>
   <% } %>
 
-  <section class="form-section client-type-fields" data-kind="copropriete">
+  <% const coproContactKeys = ['civilite', 'nom', 'prenom', 'fonction', 'tel', 'adresse']; %>
+  <% const coproContactCount = Math.max(1, ...Array.from({ length: 6 }, (_, i) => coproContactKeys.some((k) => extraVal(`cs${i + 1}_${k}`)) ? i + 1 : 0)); %>
+
+  <% sectionKind = 'copropriete'; %>
+  <section class="form-section client-type-fields client-identity-box" data-kind="copropriete">
     <div class="form-section__head">
-      <h2>Informations · Copropriété</h2>
-      <p>Résidence, syndic et conseil syndical.</p>
+      <h2>La copropriété</h2>
+      <p>Identification de la résidence et surface d'espaces verts.</p>
     </div>
     <div class="form-grid">
-      <%- xf('Nom de la résidence', 'copro_nom', 'text', '', true) %>
-      <%- xf("Surface d'espaces verts (m²)", 'copro_surface_verte', 'number', 'Chiffres uniquement') %>
+      <%- df('Nom utilisé par Greenflore', 'display_name', 'text', 'Nom court affiché dans les listes, devis et planning.') %>
+      <%- df('Nom de la résidence', 'name', 'text') %>
+      <%- xf("Surface d'espaces verts (m²)", 'copro_surface_verte', 'number', 'Chiffres uniquement', true) %>
+    </div>
+  </section>
+
+  <% sectionKind = 'copropriete'; %>
+  <section class="form-section client-type-fields client-identity-box" data-kind="copropriete">
+    <div class="form-section__head">
+      <h2>Adresse de la copropriété</h2>
+      <p>Adresse complète et consignes d'accès au site.</p>
+    </div>
+    <div class="form-grid">
+      <%- df('Adresse complète', 'address', 'text', 'N°, rue, code postal, ville — suggestions automatiques', true, 'data-address-autocomplete autocomplete="off"') %>
       <%- xf('Accès / digicode / consignes', 'copro_acces', 'text', '', true) %>
+    </div>
+  </section>
+
+  <% sectionKind = 'copropriete'; %>
+  <section class="form-section client-type-fields client-identity-box" data-kind="copropriete">
+    <div class="form-section__head">
+      <h2>Syndic</h2>
+      <p>Le gestionnaire de la copropriété et ses coordonnées.</p>
+    </div>
+    <div class="form-grid">
       <%- xf('Type de syndic', 'syndic_type', 'select', '', false, ['Professionnel', 'Bénévole', 'Coopératif']) %>
       <%- xf('Cabinet / nom du syndic', 'syndic_cabinet') %>
       <%- xf('Gestionnaire de la copropriété', 'syndic_gestionnaire') %>
       <%- xf('Téléphone du syndic', 'syndic_tel', 'tel') %>
       <%- xf('E-mail du syndic', 'syndic_email', 'email') %>
       <%- xf('E-mail de facturation', 'syndic_email_fact', 'email', 'Si différent de l’e-mail du syndic') %>
-      <%- xf('Date de la prochaine assemblée générale', 'copro_ag', 'date') %>
-      <%- xf('Président(e) du conseil syndical — nom et prénom', 'cs_nom') %>
-      <%- xf('Téléphone du conseil syndical', 'cs_tel', 'tel') %>
-      <%- xf('E-mail du conseil syndical', 'cs_email', 'email') %>
+      <%- xf('Adresse du syndic', 'syndic_adresse', 'text', '', true, [], 'data-address-autocomplete autocomplete="off"') %>
     </div>
   </section>
 
+  <% sectionKind = 'copropriete'; %>
+  <section class="form-section client-type-fields client-identity-box" data-kind="copropriete">
+    <div class="form-section__head">
+      <h2>Conseil syndical</h2>
+      <p>Contacts du conseil syndical et date de la prochaine assemblée générale.</p>
+    </div>
+    <div class="form-grid">
+      <%- xf('Date de la prochaine assemblée générale', 'copro_ag', 'date') %>
+    </div>
+
+    <div data-copro-contacts>
+      <% for (let n = 1; n <= 6; n += 1) { %>
+        <div class="client-subform" data-copro-contact="<%= n %>" <%= n > coproContactCount ? 'hidden' : '' %>>
+          <div class="client-subform__head">Contact <%= n %></div>
+          <div class="form-grid">
+            <%- xf('Civilité', `cs${n}_civilite`, 'select', '', false, ['M.', 'Mme', 'M. et Mme']) %>
+            <%- xf('Fonction', `cs${n}_fonction`, 'select', '', false, ['Président(e) du conseil syndical', 'Membre du conseil syndical']) %>
+            <%- xf('Nom', `cs${n}_nom`) %>
+            <%- xf('Prénom', `cs${n}_prenom`) %>
+            <%- xf('Téléphone', `cs${n}_tel`, 'tel') %>
+            <%- xf('Adresse', `cs${n}_adresse`, 'text', '', false, [], 'data-address-autocomplete autocomplete="off"') %>
+          </div>
+          <div class="form-actions">
+            <button type="button" class="btn btn--danger btn--xs" data-copro-remove="<%= n %>">Retirer ce contact</button>
+          </div>
+        </div>
+      <% } %>
+    </div>
+
+    <button type="button" class="btn btn--ghost btn--sm" data-copro-add>+ Ajouter un contact</button>
+  </section>
+
+  <% sectionKind = 'copropriete'; %>
+  <section class="form-section client-type-fields client-identity-box" data-kind="copropriete">
+    <div class="form-section__head">
+      <h2>Contrat d'entretien</h2>
+      <p>Informations contractuelles si la copropriété dispose d'un contrat annuel.</p>
+    </div>
+    <%- xc("Contrat d'entretien à l'année", 'contrat_annuel', 'Coche pour renseigner les informations du contrat.', 'data-conditional-toggle="extra_contrat_annuel"') %>
+    <div class="form-grid" data-conditional="extra_contrat_annuel" hidden>
+      <%- df('N° de contrat', 'contract_number') %>
+      <%- df("Nombre d'interventions par an", 'visits_per_year', 'number', '', false, 'inputmode="numeric" step="1"') %>
+      <%- df('Date initiale du contrat', 'contract_started_on', 'date') %>
+      <%- df('Date de révision du contrat', 'contract_review_on', 'date') %>
+      <%- df('Montant mensuel HT (€)', 'monthly_amount', 'number', '', false, 'inputmode="decimal" step="0.01"') %>
+      <%- df('Montant annuel HT (€)', 'annual_amount', 'number', '', false, 'inputmode="decimal" step="0.01"') %>
+    </div>
+  </section>
+
+  <% sectionKind = 'entreprise'; %>
   <section class="form-section client-type-fields" data-kind="entreprise">
     <div class="form-section__head">
       <h2>Informations · Entreprise</h2>
@@ -205,6 +282,7 @@
     </div>
   </section>
 
+  <% sectionKind = 'institution'; %>
   <section class="form-section client-type-fields" data-kind="institution">
     <div class="form-section__head">
       <h2>Informations · Institution</h2>
@@ -263,6 +341,7 @@
     </div>
   </section>
 
+  <% sectionKind = values.kind; %>
   <section class="form-section" id="contact-principal" data-show-kinds="copropriete,entreprise,institution">
     <div class="form-section__head">
       <h2>Chantier & contact principal</h2>
@@ -300,6 +379,7 @@
     </div>
   </section>
 
+  <% sectionKind = values.kind; %>
   <section class="form-section">
     <div class="form-section__head">
       <h2>Notes</h2>

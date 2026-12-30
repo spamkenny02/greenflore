@@ -279,6 +279,54 @@
   // Formulaire client : séparation par type (4 cartes) + sections adaptées
   // -------------------------------------------------------------------------
 
+  function setupCoproContacts() {
+    const wrap = document.querySelector('[data-copro-contacts]');
+    if (!wrap) return;
+
+    const cards = [...wrap.querySelectorAll('[data-copro-contact]')];
+    const addBtn = document.querySelector('[data-copro-add]');
+
+    const setVisible = (card, visible) => {
+      card.hidden = !visible;
+      for (const input of card.querySelectorAll('input, select, textarea')) {
+        input.disabled = !visible;
+      }
+    };
+
+    const refresh = () => {
+      const shown = cards.filter((card) => !card.hidden);
+      for (const card of cards) {
+        const remove = card.querySelector('[data-copro-remove]');
+        if (remove) remove.hidden = card.hidden || shown.length <= 1;
+      }
+      if (addBtn) addBtn.hidden = shown.length >= cards.length;
+    };
+
+    if (addBtn) {
+      addBtn.addEventListener('click', () => {
+        const next = cards.find((card) => card.hidden);
+        if (!next) return;
+        setVisible(next, true);
+        refresh();
+        next.scrollIntoView({ behavior: 'smooth' });
+      });
+    }
+
+    for (const card of cards) {
+      card.querySelector('[data-copro-remove]')?.addEventListener('click', () => {
+        for (const input of card.querySelectorAll('input, select, textarea')) {
+          if (input.type === 'checkbox') input.checked = false;
+          else input.value = '';
+        }
+        setVisible(card, false);
+        refresh();
+      });
+    }
+
+    for (const card of cards) setVisible(card, !card.hidden);
+    refresh();
+  }
+
   function setupEmployeePhoto() {
     const preview = document.querySelector('[data-avatar-preview]');
     if (!preview) return;
@@ -954,6 +1002,7 @@
 
     setupClientSelection();
     setupClientTypeSelector();
+    setupCoproContacts();
     setupEmployeePhoto();
     setupSheetEditor();
     setupWeekAgenda();
