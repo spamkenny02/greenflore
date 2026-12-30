@@ -69,6 +69,39 @@
   </form>
 </section>
 
+<section class="panel" id="champs-clients">
+  <div class="panel__head">
+    <div>
+      <h2>Champs obligatoires · Formulaire client</h2>
+      <p>Coche les champs exigés pour chaque type de client ; ils s'affichent en <strong style="color:#E8590C">orange</strong> lors de la saisie.</p>
+    </div>
+  </div>
+
+  <form method="post" action="/admin/client-required-fields" class="form">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <div class="required-fields-grid">
+      <% for (const kind of clientKinds) { %>
+        <fieldset class="required-fields-group">
+          <legend><%= kindMeta[kind] ? kindMeta[kind].label : kind %></legend>
+          <% const groups = [...new Set(clientFormFields[kind].map((f) => f.group))]; %>
+          <% for (const group of groups) { %>
+            <div class="required-fields-subhead"><%= group %></div>
+            <% for (const field of clientFormFields[kind].filter((f) => f.group === group)) { %>
+              <label class="checkbox-line">
+                <input type="checkbox" name="req_<%= kind %>_<%= field.name %>" <%= clientFields[kind].includes(field.name) ? 'checked' : '' %>>
+                <%= field.label %>
+              </label>
+            <% } %>
+          <% } %>
+        </fieldset>
+      <% } %>
+    </div>
+    <div class="form-actions">
+      <button class="btn btn--primary" type="submit">Enregistrer les champs obligatoires</button>
+    </div>
+  </form>
+</section>
+
 <section class="panel" id="equipe">
   <div class="panel__head">
     <div>

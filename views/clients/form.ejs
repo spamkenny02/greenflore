@@ -1,26 +1,49 @@
 <%- include('../partials/head') %>
 
 <%
-  // Champs spécifiques au type de client (stockés dans clients.extra en JSON).
+  // Helpers de champs : obligation configurable par type (orange dans le formulaire).
   const extraVal = (key) => (values.extra && values.extra[key] !== undefined ? values.extra[key] : '');
-  const xf = (label, key, type = 'text', ph = '', full = false, opts = []) => {
-    const v = extraVal(key);
+  const directVal = (name) => (values[name] !== undefined ? values[name] : '');
+  const reqField = (name) => isClientFieldRequired(values.kind, name);
+  const fieldClass = (name, full = false, extra = '') =>
+    ['field', full ? 'field--span2' : '', reqField(name) ? 'field--required' : '', extra].filter(Boolean).join(' ');
+  const reqMark = (name) => (reqField(name) ? ' <span class="req" aria-hidden="true">*</span>' : '');
+  const errHtml = (name) =>
+    errors[name] ? `<span class="field__error">${errors[name]}</span>` : '';
+  const attrs = (name) => `${reqField(name) ? 'required' : ''}`;
+
+  const xf = (label, key, type = 'text', ph = '', full = false, opts = [], extra = '') => {
     const name = `extra_${key}`;
-    const cls = full ? 'field field--span2' : 'field';
+    const v = extraVal(key);
     let control;
     if (type === 'select') {
-      control = `<select name="${name}"><option value="">Choisir…</option>${opts.map((o) => `<option value="${o}" ${v === o ? 'selected' : ''}>${o}</option>`).join('')}</select>`;
+      control = `<select name="${name}" ${attrs(name)} ${extra}><option value="">Choisir…</option>${opts.map((o) => `<option value="${o}" ${v === o ? 'selected' : ''}>${o}</option>`).join('')}</select>`;
     } else if (type === 'textarea') {
-      control = `<textarea name="${name}" rows="2" maxlength="1000">${v}</textarea>`;
+      control = `<textarea name="${name}" rows="2" maxlength="1000" ${attrs(name)} ${extra}>${v}</textarea>`;
     } else {
-      control = `<input type="${type}" name="${name}" value="${v}" maxlength="${type === 'number' ? 12 : 1000}">${ph ? `<span class="field__hint">${ph}</span>` : ''}`;
+      const digits = type === 'number' ? ' inputmode="numeric" pattern="[0-9]*" min="0"' : '';
+      control = `<input type="${type}" name="${name}" value="${v}" maxlength="${type === 'number' ? 12 : 1000}"${digits} ${attrs(name)} ${extra}>${ph ? `<span class="field__hint">${ph}</span>` : ''}`;
     }
-    return `<label class="${cls}"><span class="field__label">${label}</span>${control}</label>`;
+    return `<label class="${fieldClass(name, full)}"><span class="field__label">${label}${reqMark(name)}</span>${control}${errHtml(name)}</label>`;
   };
-  const xc = (label, key, hint = '') => {
+
+  const df = (label, name, type = 'text', ph = '', full = false, extra = '') => {
+    const v = directVal(name);
+    const maxlength = type === 'number' ? '' : ` maxlength="${type === 'email' ? 190 : type === 'tel' ? 40 : 500}"`;
+    const digits = type === 'number' ? ' inputmode="decimal" min="0" step="0.01"' : '';
+    const control =
+      type === 'select'
+        ? `<select name="${name}" ${attrs(name)} ${extra}>${ph}</select>`
+        : `<input type="${type}" name="${name}" value="${v}"${maxlength}${digits} ${attrs(name)} ${extra}>${ph && type !== 'select' ? `<span class="field__hint">${ph}</span>` : ''}`;
+    return `<label class="${fieldClass(name, full)}"><span class="field__label">${label}${reqMark(name)}</span>${control}${errHtml(name)}</label>`;
+  };
+
+  const xc = (label, key, hint = '', extra = '') => {
     const checked = extraVal(key) === true || extraVal(key) === 'on';
-    return `<label class="field field--span2 checkbox"><input type="checkbox" name="extra_${key}" ${checked ? 'checked' : ''}><span><strong>${label}</strong>${hint ? `<small>${hint}</small>` : ''}</span></label>`;
+    return `<label class="field field--span2 checkbox"><input type="checkbox" name="extra_${key}" ${checked ? 'checked' : ''} ${extra}><span><strong>${label}</strong>${hint ? `<small>${hint}</small>` : ''}</span></label>`;
   };
+
+  const CIVILITES = ['M.', 'Mme', 'M. et Mme'];
   const CLIENT_TYPES = [
     { key: 'particulier', label: 'Particulier', desc: "Maison, appartement, jardin ou terrasse d'un client privé.", icon: '<circle cx="20" cy="13" r="6"/><path d="M7 35c1-8 6-12 13-12s12 4 13 12"/>' },
     { key: 'copropriete', label: 'Copropriété', desc: 'Résidence gérée par un syndic et un conseil syndical.', icon: '<path d="M6 35V9h16v26M22 35V17h12v18M3 35h34M11 15h6M11 21h6M11 27h6M27 23h4M27 29h4"/>' },
@@ -33,14 +56,14 @@
   <div>
     <p class="eyebrow"><%= mode === 'new' ? 'Fichier client' : 'Modifier la fiche' %></p>
     <h1><%= mode === 'new' ? 'Nouveau client' : client.name %></h1>
-    <p class="page-sub"><%= mode === 'new' ? 'Ajoute une fiche au fichier client.' : 'Mets à jour les informations du client et de son contrat.' %></p>
+    <p class="page-sub"><%= mode === 'new' ? 'Choisis le type de client : le formulaire s’adapte. Les champs en orange sont obligatoires.' : 'Mets à jour les informations du client et de son contrat.' %></p>
   </div>
   <div class="page-actions">
     <a class="btn btn--ghost" href="<%= mode === 'new' ? '/clients' : `/clients/${client.id}` %>">Retour</a>
   </div>
 </header>
 
-<form method="post" action="<%= action %>" class="panel form">
+<form method="post" action="<%= action %>" class="panel form" data-client-form>
   <input type="hidden" name="_csrf" value="<%= csrfToken %>">
 
   <section class="form-section" data-client-type-step>
@@ -62,30 +85,14 @@
 
   <section class="form-section">
     <div class="form-section__head">
-      <h2>Étape 2 · Identité</h2>
-      <p>Qui est ce client et comment le reconnaître.</p>
+      <h2>Étape 2 · Identité commune</h2>
+      <p>Références internes du fichier client.</p>
     </div>
     <div class="form-grid">
-      <label class="field">
-        <span class="field__label">N° client</span>
-        <input type="text" name="reference" value="<%= values.reference %>" maxlength="40" placeholder="Ex. 21">
-        <% if (errors.reference) { %><span class="field__error"><%= errors.reference %></span><% } %>
-      </label>
-
-      <label class="field">
-        <span class="field__label">Nom utilisé par Greenflore</span>
-        <input type="text" name="display_name" value="<%= values.displayName %>" maxlength="120" placeholder="Ex. VIGNEAU">
-        <span class="field__hint">Nom court affiché dans les listes, devis et planning.</span>
-        <% if (errors.displayName) { %><span class="field__error"><%= errors.displayName %></span><% } %>
-      </label>
-
-      <label class="field field--span2">
-        <span class="field__label">Nom du client <span class="req">*</span></span>
-        <input type="text" name="name" value="<%= values.name %>" maxlength="120" required placeholder="M et Mme VIGNAUD / Résidence Les Tilleuls / Mairie de Sèvres">
-        <% if (errors.name) { %><span class="field__error"><%= errors.name %></span><% } %>
-      </label>
-
-      <label class="field">
+      <%- df('N° client', 'reference', 'text', 'Ex. 21') %>
+      <%- df('Nom utilisé par Greenflore', 'display_name', 'text', 'Nom court affiché dans les listes, devis et planning.') %>
+      <%- df('Nom du client', 'name', 'text', '', false, 'autofocus data-hide-for="particulier"') %>
+      <label class="field client-company-field" data-hide-for="particulier">
         <span class="field__label">Société</span>
         <input type="text" name="company" value="<%= values.company %>" maxlength="120" placeholder="Si différente du nom du client">
         <% if (errors.company) { %><span class="field__error"><%= errors.company %></span><% } %>
@@ -93,22 +100,62 @@
     </div>
   </section>
 
-  <section class="form-section client-type-fields" data-kind="particulier">
-    <div class="form-section__head">
-      <h2>Informations · Particulier</h2>
-      <p>Identité, lieu d'intervention et préférences de contact.</p>
-    </div>
-    <div class="form-grid">
-      <%- xf('Civilité', 'part_civilite', 'select', '', false, ['Madame', 'Monsieur', 'Autre']) %>
-      <%- xf('Mode de contact préféré', 'part_contact_pref', 'select', '', false, ['Téléphone', 'E-mail', 'SMS']) %>
-      <%- xf('Téléphone secondaire', 'part_tel2', 'tel') %>
-      <%- xf('Type de logement', 'part_logement', 'select', '', false, ['Maison', 'Appartement', 'Terrasse / balcon', 'Autre']) %>
-      <%- xf('Surface à entretenir (m²)', 'part_surface', 'number') %>
-      <%- xc("L'intervention a lieu à une autre adresse", 'part_lieu_diff', "Coche si le chantier n'est pas à l'adresse du client.") %>
-      <%- xf("Adresse d'intervention complète", 'part_lieu_adresse', 'text', 'N°, rue, code postal, ville', true) %>
-      <%- xf('Code d’accès / consignes', 'part_acces', 'text', '', true) %>
-    </div>
-  </section>
+  <% if (values.kind === 'particulier') { %>
+    <section class="form-section client-type-fields client-identity-box" data-kind="particulier">
+      <div class="form-section__head">
+        <h2>Identité · Particulier</h2>
+        <p>Coordonnées, adresse du client, chantier et contrat éventuel.</p>
+      </div>
+
+      <div class="client-name-row">
+        <%- xf('Civilité', 'part_civilite', 'select', '', false, CIVILITES, 'data-civility') %>
+        <%- df('Nom', 'name', 'text', '', false, 'autocomplete="family-name"') %>
+        <%- xf('Prénom', 'part_prenom', 'text', '', false, [], 'autocomplete="given-name"') %>
+      </div>
+
+      <div class="form-grid">
+        <%- df('Téléphone', 'phone', 'tel', '06 12 34 56 78') %>
+        <%- df('E-mail', 'email', 'email', 'client@exemple.fr') %>
+        <%- xf('Autre téléphone', 'part_tel2', 'tel') %>
+        <%- xf('Mode de contact préféré', 'part_contact_pref', 'select', '', false, ['Téléphone', 'Mail', 'SMS']) %>
+        <%- df('Adresse du client', 'address', 'text', 'N°, rue, code postal, ville — suggestions automatiques', true, 'data-address-autocomplete autocomplete="off"') %>
+      </div>
+
+      <div class="client-subform">
+        <div class="client-subform__head">Adresse du chantier</div>
+        <%- xc("L'intervention ne se déroule pas chez le client", 'part_lieu_diff', "Coche pour renseigner l'adresse du chantier et un contact sur place.", 'data-conditional-toggle="extra_part_lieu_diff"') %>
+        <div class="form-grid" data-conditional="extra_part_lieu_diff" hidden>
+          <%- xf('Adresse du chantier', 'part_chantier_adresse', 'text', 'N°, rue, code postal, ville — suggestions automatiques', true, [], 'data-address-autocomplete autocomplete="off"') %>
+          <div class="client-subform__head">Contact sur place</div>
+          <%- xf('Civilité', 'part_site_civilite', 'select', '', false, CIVILITES) %>
+          <%- xf('Fonction', 'part_site_fonction') %>
+          <%- xf('Nom', 'part_site_nom') %>
+          <%- xf('Prénom', 'part_site_prenom') %>
+          <%- xf('Téléphone', 'part_site_tel', 'tel') %>
+          <%- xf('E-mail', 'part_site_mail', 'email') %>
+        </div>
+      </div>
+
+      <div class="form-grid">
+        <%- xf('Type de logement', 'part_logement', 'select', '', false, ['Maison', 'Appartement', 'Terrasse/Balcon', 'Patio', 'Autre']) %>
+        <%- xf('Surface à entretenir (m²)', 'part_surface', 'number', 'Chiffres uniquement') %>
+        <%- xf('Code d’accès / consignes', 'part_acces', 'text', '', true) %>
+      </div>
+
+      <div class="client-subform">
+        <div class="client-subform__head">Contrat d'entretien</div>
+        <%- xc("Contrat d'entretien à l'année", 'contrat_annuel', 'Coche pour renseigner les informations du contrat.', 'data-conditional-toggle="extra_contrat_annuel"') %>
+        <div class="form-grid" data-conditional="extra_contrat_annuel" hidden>
+          <%- df('N° de contrat', 'contract_number') %>
+          <%- df("Nombre d'interventions par an", 'visits_per_year', 'number', '', false, 'inputmode="numeric" step="1"') %>
+          <%- df('Date initiale du contrat', 'contract_started_on', 'date') %>
+          <%- df('Date de révision du contrat', 'contract_review_on', 'date') %>
+          <%- df('Montant mensuel HT (€)', 'monthly_amount', 'number', '', false, 'inputmode="decimal" step="0.01"') %>
+          <%- df('Montant annuel HT (€)', 'annual_amount', 'number', '', false, 'inputmode="decimal" step="0.01"') %>
+        </div>
+      </div>
+    </section>
+  <% } %>
 
   <section class="form-section client-type-fields" data-kind="copropriete">
     <div class="form-section__head">
@@ -117,7 +164,7 @@
     </div>
     <div class="form-grid">
       <%- xf('Nom de la résidence', 'copro_nom', 'text', '', true) %>
-      <%- xf("Surface d'espaces verts (m²)", 'copro_surface_verte', 'number') %>
+      <%- xf("Surface d'espaces verts (m²)", 'copro_surface_verte', 'number', 'Chiffres uniquement') %>
       <%- xf('Accès / digicode / consignes', 'copro_acces', 'text', '', true) %>
       <%- xf('Type de syndic', 'syndic_type', 'select', '', false, ['Professionnel', 'Bénévole', 'Coopératif']) %>
       <%- xf('Cabinet / nom du syndic', 'syndic_cabinet') %>
@@ -180,19 +227,14 @@
     </div>
   </section>
 
-  <section class="form-section">
+  <section class="form-section" data-show-kinds="copropriete,entreprise,institution">
     <div class="form-section__head">
       <h2>Contrat</h2>
       <p>Références, montants et dates issus du dossier client.</p>
     </div>
     <div class="form-grid">
       <%- xc("Contrat d'entretien à l'année", 'contrat_annuel', 'Coche pour mettre en avant les informations contractuelles ci-dessous.') %>
-      <label class="field">
-        <span class="field__label">N° de contrat</span>
-        <input type="text" name="contract_number" value="<%= values.contractNumber %>" maxlength="60" placeholder="Ex. 2601201">
-        <% if (errors.contractNumber) { %><span class="field__error"><%= errors.contractNumber %></span><% } %>
-      </label>
-
+      <%- df('N° de contrat', 'contract_number') %>
       <label class="field">
         <span class="field__label">SAP</span>
         <select name="sap_status">
@@ -202,50 +244,17 @@
         </select>
         <% if (errors.sapStatus) { %><span class="field__error"><%= errors.sapStatus %></span><% } %>
       </label>
-
-      <label class="field">
-        <span class="field__label">Nb de visites / an</span>
-        <input type="number" name="visits_per_year" value="<%= values.visitsPerYear %>" min="0" max="365" step="1">
-        <% if (errors.visitsPerYear) { %><span class="field__error"><%= errors.visitsPerYear %></span><% } %>
-      </label>
-
-      <label class="field">
-        <span class="field__label">Temps estimé (minutes)</span>
-        <input type="number" name="estimated_minutes" value="<%= values.estimatedMinutes %>" min="0" max="1440" step="5">
-        <span class="field__hint">Ex. 240 pour 4 h, 90 pour 1 h 30.</span>
-        <% if (errors.estimatedMinutes) { %><span class="field__error"><%= errors.estimatedMinutes %></span><% } %>
-      </label>
-
-      <label class="field">
-        <span class="field__label">Montant mensuel HT (€)</span>
-        <input type="number" name="monthly_amount" value="<%= values.monthlyAmount %>" min="0" step="0.01" placeholder="149.00">
-        <% if (errors.monthlyAmount) { %><span class="field__error"><%= errors.monthlyAmount %></span><% } %>
-      </label>
-
-      <label class="field">
-        <span class="field__label">Montant annuel HT (€)</span>
-        <input type="number" name="annual_amount" value="<%= values.annualAmount %>" min="0" step="0.01" placeholder="1192.00">
-        <% if (errors.annualAmount) { %><span class="field__error"><%= errors.annualAmount %></span><% } %>
-      </label>
-
-      <label class="field">
-        <span class="field__label">Date du contrat initial</span>
-        <input type="date" name="contract_started_on" value="<%= values.contractStartedOn %>">
-        <% if (errors.contractStartedOn) { %><span class="field__error"><%= errors.contractStartedOn %></span><% } %>
-      </label>
-
+      <%- df('Nb de visites / an', 'visits_per_year', 'number', '', false, 'inputmode="numeric" step="1"') %>
+      <%- df('Temps estimé (minutes)', 'estimated_minutes', 'number', 'Ex. 240 pour 4 h, 90 pour 1 h 30.', false, 'inputmode="numeric" step="5"') %>
+      <%- df('Montant mensuel HT (€)', 'monthly_amount', 'number', '149.00') %>
+      <%- df('Montant annuel HT (€)', 'annual_amount', 'number', '1192.00') %>
+      <%- df('Date du contrat initial', 'contract_started_on', 'date') %>
       <label class="field">
         <span class="field__label">Date du dernier contrat</span>
         <input type="date" name="contract_last_on" value="<%= values.contractLastOn %>">
         <% if (errors.contractLastOn) { %><span class="field__error"><%= errors.contractLastOn %></span><% } %>
       </label>
-
-      <label class="field">
-        <span class="field__label">Date de révision</span>
-        <input type="date" name="contract_review_on" value="<%= values.contractReviewOn %>">
-        <% if (errors.contractReviewOn) { %><span class="field__error"><%= errors.contractReviewOn %></span><% } %>
-      </label>
-
+      <%- df('Date de révision', 'contract_review_on', 'date') %>
       <label class="field">
         <span class="field__label">Date de signature</span>
         <input type="date" name="signed_on" value="<%= values.signedOn %>">
@@ -254,59 +263,40 @@
     </div>
   </section>
 
-  <section class="form-section" id="contact-principal">
+  <section class="form-section" id="contact-principal" data-show-kinds="copropriete,entreprise,institution">
     <div class="form-section__head">
       <h2>Chantier & contact principal</h2>
       <p>L'adresse d'intervention et la personne à joindre.</p>
     </div>
     <div class="form-grid">
-      <label class="field field--span2">
-        <span class="field__label">Adresse du chantier</span>
-        <input type="text" name="address" value="<%= values.address %>" maxlength="500" placeholder="53 avenue des Perdrix">
-        <% if (errors.address) { %><span class="field__error"><%= errors.address %></span><% } %>
-      </label>
-
+      <%- df('Adresse du chantier', 'address', 'text', '', true, 'data-address-autocomplete autocomplete="off"') %>
       <label class="field">
         <span class="field__label">Code postal</span>
         <input type="text" name="postal_code" value="<%= values.postalCode %>" maxlength="12" placeholder="93370">
         <% if (errors.postalCode) { %><span class="field__error"><%= errors.postalCode %></span><% } %>
       </label>
-
       <label class="field">
         <span class="field__label">Ville</span>
         <input type="text" name="city" value="<%= values.city %>" maxlength="120" placeholder="MONTFERMEIL">
         <% if (errors.city) { %><span class="field__error"><%= errors.city %></span><% } %>
       </label>
-
       <label class="field">
         <span class="field__label">Nom du contact</span>
         <input type="text" name="contact_name" value="<%= values.contactName %>" maxlength="120" placeholder="Mme VIGNAUD">
         <% if (errors.contactName) { %><span class="field__error"><%= errors.contactName %></span><% } %>
       </label>
-
       <label class="field">
         <span class="field__label">Rôle du contact</span>
         <input type="text" name="contact_role" value="<%= values.contactRole %>" maxlength="60" placeholder="Client, épouse, voisin…">
         <% if (errors.contactRole) { %><span class="field__error"><%= errors.contactRole %></span><% } %>
       </label>
-
       <label class="field">
         <span class="field__label">Adresse du contact</span>
         <input type="text" name="contact_address" value="<%= values.contactAddress %>" maxlength="200" placeholder="Sur place, ailleurs, en Suisse…">
         <% if (errors.contactAddress) { %><span class="field__error"><%= errors.contactAddress %></span><% } %>
       </label>
-
-      <label class="field">
-        <span class="field__label">E-mail</span>
-        <input type="email" name="email" value="<%= values.email %>" maxlength="190" placeholder="client@exemple.fr">
-        <% if (errors.email) { %><span class="field__error"><%= errors.email %></span><% } %>
-      </label>
-
-      <label class="field">
-        <span class="field__label">Téléphone</span>
-        <input type="tel" name="phone" value="<%= values.phone %>" maxlength="40" placeholder="06 12 34 56 78">
-        <% if (errors.phone) { %><span class="field__error"><%= errors.phone %></span><% } %>
-      </label>
+      <%- df('E-mail', 'email', 'email', 'client@exemple.fr') %>
+      <%- df('Téléphone', 'phone', 'tel', '06 12 34 56 78') %>
     </div>
   </section>
 

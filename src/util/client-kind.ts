@@ -1,5 +1,12 @@
 import type { ClientKind } from '../types.js';
 
+export const CLIENT_KINDS: ClientKind[] = [
+  'particulier',
+  'copropriete',
+  'entreprise',
+  'institution',
+];
+
 export const CLIENT_KIND_LABELS: Record<ClientKind, string> = {
   particulier: 'Particulier',
   entreprise: 'Entreprise',

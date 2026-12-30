@@ -76,6 +76,11 @@ function renderForm(
 export function clientsRouter(ctx: AppContext): Router {
   const router = Router();
 
+  const parseClientBody = (body: Record<string, unknown>) => {
+    const kind = typeof body.kind === 'string' && isClientKind(body.kind) ? body.kind : 'particulier';
+    return parseClientForm(body, ctx.clientFields.get()[kind] ?? []);
+  };
+
   const applyImport = (
     req: Request,
     filename: string,
@@ -169,7 +174,7 @@ export function clientsRouter(ctx: AppContext): Router {
   });
 
   router.post('/clients', (req: Request, res: Response) => {
-    const parsed = parseClientForm(req.body as Record<string, unknown>);
+    const parsed = parseClientBody(req.body as Record<string, unknown>);
 
     if (!parsed.input) {
       renderForm(res, {
@@ -445,7 +450,7 @@ export function clientsRouter(ctx: AppContext): Router {
       return;
     }
 
-    const parsed = parseClientForm(req.body as Record<string, unknown>);
+    const parsed = parseClientBody(req.body as Record<string, unknown>);
     if (!parsed.input) {
       renderForm(res, {
         mode: 'edit',

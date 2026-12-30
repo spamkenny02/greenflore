@@ -13,6 +13,7 @@ import { UserRepository } from './repositories/user-repository.js';
 import { VisitReportRepository } from './repositories/visit-report-repository.js';
 import { VehicleRepository } from './repositories/vehicle-repository.js';
 import { CalendarService } from './services/calendar-service.js';
+import { ClientFieldsService } from './services/client-fields-service.js';
 import { ClientContactService } from './services/client-contact-service.js';
 import { ClientMergeService } from './services/client-merge-service.js';
 import { ImportStaging } from './services/import-staging.js';
@@ -37,6 +38,7 @@ export interface AppContext {
   merge: ClientMergeService;
   contactService: ClientContactService;
   sheetConfig: SheetConfigService;
+  clientFields: ClientFieldsService;
   staging: ImportStaging;
   photoStorage: PhotoStorage;
   mail: MailService;
@@ -73,6 +75,7 @@ export function createContext(config: AppConfig): AppContext {
     merge: new ClientMergeService(db, clients, contacts),
     contactService: new ClientContactService(db, clients, contacts),
     sheetConfig: new SheetConfigService(db),
+    clientFields: new ClientFieldsService(db),
     staging: new ImportStaging(importDirectory),
     photoStorage: new PhotoStorage(uploadDirectory),
     mail: new MailService(config),

@@ -12,6 +12,21 @@ test('accepte les quatre types de clients', () => {
   assert.equal(fallback.input?.kind, 'particulier');
 });
 
+test('applique les champs obligatoires configurés par type', () => {
+  const parsed = parseClientForm(
+    {
+      kind: 'particulier',
+      name: 'Dupont',
+      phone: '0612345678',
+      email: 'dupont@example.fr',
+      address: '12 rue des Lilas 75020 Paris',
+    },
+    ['name', 'extra_part_prenom', 'address'],
+  );
+  assert.equal(parsed.input, undefined);
+  assert.equal(parsed.errors.extra_part_prenom, 'Champ obligatoire.');
+});
+
 test('collecte les champs spécifiques au type de client dans extra', () => {
   const parsed = parseClientForm({
     kind: 'entreprise',

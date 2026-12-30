@@ -65,6 +65,10 @@ export function createLocalsMiddleware(ctx: AppContext) {
     res.locals.statusMeta = statusMeta;
     res.locals.phaseMeta = phaseMeta;
     res.locals.sheetConfig = sheetConfig;
+    const clientRequired = ctx.clientFields.get();
+    res.locals.clientRequired = clientRequired;
+    res.locals.isClientFieldRequired = (kind: string, name: string) =>
+      (clientRequired[kind as keyof typeof clientRequired] ?? []).includes(name);
     res.locals.workTypes = sheetConfig.workTypes;
     const employees = ctx.employees.list();
     res.locals.employees = employees;

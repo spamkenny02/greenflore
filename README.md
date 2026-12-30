@@ -31,7 +31,7 @@ Le projet est une **application complète et fonctionnelle** : authentification,
 
 ## Fonctionnalités
 
-- **Fichier client enrichi** : sélection du type par **4 cartes illustrées** (Particulier, Copropriété, Entreprise, Institution, inspirées du formulaire Canva Greenflore) avec **champs adaptés à chaque type** (identité, syndic/conseil syndical, SIREN/SIRET/facturation, organisme/Chorus Pro…), nom du client et nom utilisé par Greenflore, n° client, contrat (SAP, visites/an, temps estimé, montants HT), adresse du chantier avec autocomplétion, contact principal et **contacts multiples**. Recherche par nom, société, n° client, ville, e-mail ou téléphone. Les doublons peuvent être **fusionnés** ou **supprimés** par sélection depuis la liste, ou fusionnés depuis la fiche client.
+- **Fichier client enrichi** : sélection du type par **4 cartes illustrées** (Particulier, Copropriété, Entreprise, Institution, inspirées du formulaire Canva Greenflore) avec **champs adaptés à chaque type**. Pour **Particulier** : grand encart identité vert pâle (civilité M./Mme/M. et Mme devant Nom/Prénom, téléphone, e-mail, autre téléphone, mode de contact préféré, adresse avec autocomplétion nationale), sous-questionnaire **« Adresse du chantier »** avec contact sur place si l'intervention n'a pas lieu chez le client, type de logement (Maison, Appartement, Terrasse/Balcon, Patio, Autre), surface en m² (chiffres seuls), code d'accès/consignes, et sous-questionnaire **« Contrat d'entretien à l'année »** (n°, nb d'interventions/an, dates initiale et de révision, montants mensuel et annuel HT). Les autres types ont leurs champs dédiés (syndic, SIREN/SIRET/facturation, Chorus Pro…). Les **champs obligatoires sont configurables par type dans Administration** et affichés en **orange** dans le formulaire. Recherche par nom, société, n° client, ville, e-mail ou téléphone. Les doublons peuvent être **fusionnés** ou **supprimés** par sélection depuis la liste, ou fusionnés depuis la fiche client.
 - **Import / export XLSX** : import du dossier historique (CSV point-virgule ou XLSX), export complet réimportable, contacts inclus.
 - **Planning** : agenda hebdomadaire façon calendrier (colonnes par jour, créneaux horaires, cartes positionnées selon l'heure, couleurs par intervenant, glisser-déposer et redimensionnement des cartes sur ordinateur), indisponibilités et déplacements professionnels, et vue mensuelle en liste, avec navigation semaine/mois.
 - **Liste des interventions** : onglets **Programmées** / **Réalisées** / **Toutes**, filtrable par client ou recherche, en plus du planning mensuel/hebdomadaire.
@@ -366,6 +366,7 @@ Enfin, la section **Utilisateurs & droits** contrôle les accès :
 - **Lecteur** : consultation seule ;
 - une case **Envoi client** autorise en plus l'envoi de la fiche par e-mail ;
 - une case **Compte rendu** donne accès au menu « Compte rendu » (assistant de visite des espaces verts), indépendamment du rôle.
+- la section **Champs obligatoires · Formulaire client** permet de cocher, pour chaque type de client, les champs exigés à la saisie (affichés en orange et validés côté serveur).
 
 Un collaborateur peut être **relié à un compte de connexion** depuis sa fiche. Les actions sur le planning (indisponibilités, vacances) sont alors limitées à lui-même et à son équipe (lui et ses responsables directs ou indirects) ; un administrateur garde accès à tous. Le droit « envoi client » du collaborateur s'ajoute à celui du compte.
 
@@ -416,6 +417,7 @@ src/
     client-contact-service.ts gestion des contacts
     client-merge-service.ts   fusion de clients / doublons
     sheet-config-service.ts   éditeur de la fiche (app_settings)
+    client-fields-service.ts  champs obligatoires par type de client (app_settings)
     planning-service.ts       layout de la semaine, colonnes, teintes collaborateurs
     photo-storage.ts          enregistrement des photos sur disque
     mail-service.ts           envoi SMTP (nodemailer)
@@ -584,7 +586,7 @@ Cette section est destinée à un nouveau développeur ou à un LLM reprenant le
 - `dashboard.ts` : `GET /`
 - `clients.ts` : `GET /clients`, `/new`, `/:id`, `/:id/edit`, `GET /clients/export.xlsx`, `GET/POST /clients/import`, `GET /clients/import/:token`, `POST /clients/import/:token(/cancel)`, `POST /clients`, `/clients/:id`, `/clients/:id/contacts`, `/clients/:id/contacts/:contactId/(primary|delete)`, `/clients/merge`, `/clients/delete-selection`, `/clients/:id/merge`, `/clients/:id/delete`
 - `planning.ts` : `GET /planning`, `GET /planning.ics`, `POST /planning/blocks`, `/planning/blocks/:id`, `/planning/blocks/:id/delete`, `/planning/vacations`, `GET /interventions`, `/interventions/new`, `/interventions/:id`, `/interventions/:id/edit`, `/interventions/:id/export.ics`, `POST /interventions`, `/interventions/:id`, `/interventions/:id/(status|move|resize|billing|send|delete|checklist)`, `POST /interventions/:id/photos` (multer), `GET /interventions/:id/photos/:photoId`, `POST /interventions/:id/photos/:photoId/delete`
-- `admin.ts` : `GET/POST /admin`, `POST /admin/reset`, `POST /admin/users`, `/admin/users/:id(/delete)`, `GET /admin/employees` (page dédiée « Collaborateurs »), `GET /admin/employees/new`, `/admin/employees/:id/edit`, `POST /admin/employees`, `/admin/employees/:id(/delete|/mail|/photo|/photo/delete)`, `POST /admin/vehicles`, `/admin/vehicles/:id(/delete)` ; plus `employeePhotoRouter` (`GET /employees/:id/photo`, accessible à tout utilisateur connecté)
+- `admin.ts` : `GET/POST /admin`, `POST /admin/reset`, `POST /admin/client-required-fields`, `POST /admin/users`, `/admin/users/:id(/delete)`, `GET /admin/employees` (page dédiée « Collaborateurs »), `GET /admin/employees/new`, `/admin/employees/:id/edit`, `POST /admin/employees`, `/admin/employees/:id(/delete|/mail|/photo|/photo/delete)`, `POST /admin/vehicles`, `/admin/vehicles/:id(/delete)` ; plus `employeePhotoRouter` (`GET /employees/:id/photo`, accessible à tout utilisateur connecté)
 
 ## 5. Détails d'implémentation à ne pas perdre
 

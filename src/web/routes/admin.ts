@@ -3,8 +3,10 @@ import multer from 'multer';
 import type { AppContext } from '../../context.js';
 import { errorMessage } from '../../errors.js';
 import { logger } from '../../logger.js';
+import { CLIENT_FORM_FIELDS } from '../../services/client-fields-service.js';
 import { ALLOWED_IMAGE_TYPES } from '../../services/photo-storage.js';
 import type { Employee, UserRole } from '../../types.js';
+import { CLIENT_KINDS } from '../../util/client-kind.js';
 import { hashPassword } from '../../util/passwords.js';
 import { getUser, requireAdmin, setFlash } from '../auth.js';
 import { checkCsrf } from '../csrf.js';
@@ -63,7 +65,25 @@ export function adminRouter(ctx: AppContext): Router {
       config: ctx.sheetConfig.get(),
       users: ctx.users.list(),
       vehicles: ctx.vehicles.list(),
+      clientFields: ctx.clientFields.get(),
+      clientFormFields: CLIENT_FORM_FIELDS,
+      clientKinds: CLIENT_KINDS,
     });
+  });
+
+  router.post('/admin/client-required-fields', (req: Request, res: Response) => {
+    const body = req.body as Record<string, unknown>;
+    const config: Record<string, string[]> = {};
+    for (const kind of CLIENT_KINDS) {
+      const prefix = `req_${kind}_`;
+      config[kind] = CLIENT_FORM_FIELDS[kind]
+        .map((field) => field.name)
+        .filter((name) => body[`${prefix}${name}`] === 'on');
+    }
+    ctx.clientFields.save(config);
+    ctx.audit.log(actor(req), 'admin.client_fields.update', 'champs obligatoires client mis à jour');
+    setFlash(req, 'success', 'Champs obligatoires mis à jour (en orange dans le formulaire client).');
+    res.redirect('/admin#champs-clients');
   });
 
   router.post('/admin/users', (req: Request, res: Response) => {

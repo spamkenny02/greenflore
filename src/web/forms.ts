@@ -201,6 +201,7 @@ export function clientFormValues(client: Client): ClientFormValues {
 
 export function parseClientForm(
   body: Record<string, unknown>,
+  requiredFields: string[] = [],
 ): ParseResult<ClientFormValues, ClientInput> {
   const kindValue = text(body, 'kind');
   const extra: ClientExtra = {};
@@ -286,6 +287,17 @@ export function parseClientForm(
   ] as const) {
     if (original && !dates[key]) errors[key] = 'Date invalide (JJ/MM/AAAA ou AAAA-MM-JJ).';
   }
+
+  // Champs obligatoires configurés par l'administration (par type de client).
+  for (const field of requiredFields) {
+    const value = field.startsWith('extra_')
+      ? values.extra[field.slice('extra_'.length)]
+      : body[field];
+    if (value === undefined || value === null || value === '' || value === false) {
+      errors[field] = 'Champ obligatoire.';
+    }
+  }
+  if (!values.name) values.name = values.displayName || 'Client sans nom';
 
   if (Object.keys(errors).length > 0) return { values, errors };
 
