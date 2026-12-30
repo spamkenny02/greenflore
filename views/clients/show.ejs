@@ -52,7 +52,7 @@
 <header class="page-head">
   <div>
     <p class="eyebrow">Fiche client · #<%= client.id %><%= client.reference ? ` · N° ${client.reference}` : '' %></p>
-    <h1><%= client.name %></h1>
+    <h1><%= client.display_name || client.name %></h1>
     <p class="page-sub">
       <span class="badge badge--<%= kindMeta[client.kind].tone %>"><%= kindMeta[client.kind].label %></span>
       <% if (client.display_name) { %> · Nom Greenflore : <%= client.display_name %><% } %>

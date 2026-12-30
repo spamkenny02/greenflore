@@ -34,7 +34,7 @@
     <select name="client" data-auto-submit aria-label="Filtrer par client">
       <option value="">Tous les clients</option>
       <% for (const client of clients) { %>
-        <option value="<%= client.id %>" <%= String(clientId) === String(client.id) ? 'selected' : '' %>><%= client.name %></option>
+        <option value="<%= client.id %>" <%= String(clientId) === String(client.id) ? 'selected' : '' %>><%= client.display_name || client.name %></option>
       <% } %>
     </select>
     <noscript><button class="btn btn--ghost btn--sm" type="submit">Filtrer</button></noscript>

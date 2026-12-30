@@ -45,7 +45,7 @@
   <section class="sheet__client-row">
     <div class="sheet__client">
       <span class="sheet-label">Nom et adresse du client</span>
-      <strong><%= client?.name || intervention.client_name %></strong>
+      <strong><%= client?.display_name || client?.name || intervention.client_name %></strong>
       <% if (client?.display_name) { %><span>Nom Greenflore : <%= client.display_name %></span><% } %>
       <% if (clientAddress) { %><span><%= clientAddress %></span><% } %>
       <% if (client?.phone) { %><span><%= client.phone %></span><% } %>

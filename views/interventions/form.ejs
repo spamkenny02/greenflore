@@ -56,7 +56,7 @@
           <select name="client_id_fallback" aria-label="Choisir un client">
             <option value="">— Choisir un client —</option>
             <% for (const client of clients) { %>
-              <option value="<%= client.id %>"><%= client.name %><%= client.city ? ` · ${client.city}` : '' %></option>
+              <option value="<%= client.id %>"><%= client.display_name || client.name %><%= client.city ? ` · ${client.city}` : '' %></option>
             <% } %>
           </select>
         </noscript>

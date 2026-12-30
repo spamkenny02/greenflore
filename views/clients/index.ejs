@@ -54,7 +54,7 @@
       <select name="keeper_id" data-merge-keeper aria-label="Client à conserver">
         <option value="">Client à conserver…</option>
         <% for (const client of clients) { %>
-          <option value="<%= client.id %>"><%= client.name %></option>
+          <option value="<%= client.id %>"><%= client.display_name || client.name %></option>
         <% } %>
       </select>
       <button class="btn btn--primary btn--sm" type="submit" formaction="/clients/merge" data-action="merge" data-merge-submit>Fusionner</button>
@@ -108,18 +108,18 @@
                   value="<%= client.id %>"
                   form="merge-form"
                   data-client-checkbox
-                  data-client-label="<%= client.name %>"
-                  aria-label="Sélectionner <%= client.name %>"
+                  data-client-label="<%= client.display_name || client.name %>"
+                  aria-label="Sélectionner <%= client.display_name || client.name %>"
                 >
               </td>
               <td>
                 <a class="cell-person" href="/clients/<%= client.id %>">
                   <span class="avatar" aria-hidden="true"><%= (client.display_name || client.name).slice(0, 1).toUpperCase() %></span>
                   <span class="cell-person__text">
-                    <strong><%= client.name %></strong>
+                    <strong><%= client.display_name || client.name %></strong>
                     <small>
-                      <% if (client.display_name) { %>
-                        Nom Greenflore : <%= client.display_name %>
+                      <% if (client.display_name && client.display_name !== client.name) { %>
+                        Nom complet : <%= client.name %>
                       <% } else if (client.company) { %>
                         <%= client.company %>
                       <% } else { %>

@@ -24,7 +24,7 @@ function mapRow(row: InterventionRow): Intervention {
 
 const SELECT_BASE = `
   SELECT i.*,
-    c.name AS client_name,
+    COALESCE(NULLIF(c.display_name, ''), c.name) AS client_name,
     c.company AS client_company,
     e.name AS assigned_employee_name
   FROM interventions i

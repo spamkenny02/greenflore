@@ -93,9 +93,9 @@
           <% for (const client of recentClients) { %>
             <li class="people__item">
               <a class="people__main" href="/clients/<%= client.id %>">
-                <span class="avatar" aria-hidden="true"><%= client.name.slice(0, 1).toUpperCase() %></span>
+                <span class="avatar" aria-hidden="true"><%= (client.display_name || client.name).slice(0, 1).toUpperCase() %></span>
                 <span class="people__text">
-                  <strong><%= client.name %></strong>
+                  <strong><%= client.display_name || client.name %></strong>
                   <small><%= client.company || client.email || 'Sans coordonnées' %></small>
                 </span>
               </a>
