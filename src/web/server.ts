@@ -11,7 +11,7 @@ import { can, createRequireAuth, getUser } from './auth.js';
 import { csrfMiddleware, isAuthenticated } from './csrf.js';
 import { createLocalsMiddleware } from './locals.js';
 import { authRouter } from './routes/auth.js';
-import { adminRouter } from './routes/admin.js';
+import { adminRouter, employeePhotoRouter } from './routes/admin.js';
 import { clientsRouter } from './routes/clients.js';
 import { dashboardRouter } from './routes/dashboard.js';
 import { feedRouter } from './routes/feed.js';
@@ -95,6 +95,7 @@ export function createWebApp(ctx: AppContext): express.Express {
   app.use(feedRouter(ctx));
 
   app.use(createRequireAuth(ctx));
+  app.use(employeePhotoRouter(ctx));
 
   // Les comptes « lecteur » ne peuvent rien modifier.
   app.use((req: Request, res: Response, next: NextFunction) => {

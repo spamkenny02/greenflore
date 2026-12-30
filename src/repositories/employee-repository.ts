@@ -161,6 +161,13 @@ export class EmployeeRepository {
     return Number(result.changes) > 0 ? this.get(id) : null;
   }
 
+  updatePhoto(id: number, filename: string | null): Employee | null {
+    const result = this.db
+      .prepare('UPDATE employees SET photo = ?, updated_at = ? WHERE id = ?')
+      .run(filename, nowIso(), id);
+    return Number(result.changes) > 0 ? this.get(id) : null;
+  }
+
   delete(id: number): boolean {
     const result = this.db.prepare('DELETE FROM employees WHERE id = ?').run(id);
     return Number(result.changes) > 0;

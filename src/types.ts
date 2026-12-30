@@ -169,6 +169,7 @@ export interface Employee {
   manager_name?: string | null;
   user_id: number | null;
   user_username?: string | null;
+  photo: string | null;
   can_schedule: boolean;
   can_fill_report: boolean;
   can_send_client_email: boolean;

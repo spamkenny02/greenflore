@@ -87,7 +87,13 @@
     <div class="employee-list">
       <% for (const employee of employees) { %>
         <div class="employee-row">
-          <i class="week-legend__dot week-event--tone-<%= employee.tone %>" aria-hidden="true"></i>
+          <span class="avatar avatar--sm week-event--tone-<%= employee.tone %>">
+            <% if (employee.photo) { %>
+              <img src="/employees/<%= employee.id %>/photo?v=<%= encodeURIComponent(employee.updated_at) %>" alt="">
+            <% } else { %>
+              <%= (employee.first_name?.[0] || '') + (employee.last_name?.[0] || '') %>
+            <% } %>
+          </span>
           <div class="employee-row__main">
             <strong><%= employee.name %></strong>
             <small>

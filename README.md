@@ -347,7 +347,7 @@ Le menu **Collaborateurs** (visible uniquement pour les administrateurs, `/admin
 
 Il gère aussi l'**équipe** :
 
-- **collaborateurs** : prénom, nom, couleur (non modifiable par le collaborateur), actif/inactif ;
+- **collaborateurs** : **photo de vignette** (depuis l'ordinateur, la photothèque du téléphone ou l'appareil photo via `capture="environment"` ; téléversement immédiat après sélection, JPEG/PNG/WebP 8 Mo max, stockée dans `data/uploads`), prénom, nom, couleur (non modifiable par le collaborateur), actif/inactif ;
 - **permis** : catégories (B, B1, B96, BE, C, C1, CE, C1E, D, DE, D1, D1E), numéro, autorisation de conduire ;
 - **e-mails** professionnel et personnel, avec envoi d'un message depuis la boîte SMTP configurée ;
 - **fonction** : administrateur, conducteur de travaux, chef d'équipe, ouvrier, apprenti, autre (précisée) ;
@@ -403,7 +403,7 @@ src/
   validation.ts       schémas Zod de toutes les entrées
   errors.ts           AppError et conversion des messages
   logger.ts           journalisation horodatée
-  db/database.ts      connexion SQLite (WAL) et migrations 001 → 014
+  db/database.ts      connexion SQLite (WAL) et migrations 001 → 015
   repositories/
     client-repository.ts, client-contact-repository.ts, intervention-repository.ts,
     intervention-photo-repository.ts, employee-repository.ts, vehicle-repository.ts,
@@ -559,6 +559,7 @@ Cette section est destinée à un nouveau développeur ou à un LLM reprenant le
 | 012 | `employees.user_id` → `users(id)` `ON DELETE SET NULL`, index unique partiel `idx_employees_user` |
 | 013 | `users.can_write_report` ; tables `visit_reports` (`client_id`, `state` JSON, `created_by`, timestamps) et `visit_report_photos` (`zone_id`, `filename`, `caption`, cascade) |
 | 014 | `clients.extra` (JSON des champs spécifiques au type de client du formulaire Canva) |
+| 015 | `employees.photo` (nom du fichier de vignette dans `data/uploads`) |
 
 **Conventions de stockage** : montants en **centimes**, durées en **minutes**, dates en ISO `AAAA-MM-JJ`, instants en ISO UTC (`DateTime.toUTC().toISO()`), horaires locaux `HH:mm` au quart d'heure, signatures en data URLs, coordonnées JSON dans `app_settings` et `custom_fields`. `reference` (n° client) n'est **pas unique** (le CSV historique contient deux n° 11).
 
@@ -583,7 +584,7 @@ Cette section est destinée à un nouveau développeur ou à un LLM reprenant le
 - `dashboard.ts` : `GET /`
 - `clients.ts` : `GET /clients`, `/new`, `/:id`, `/:id/edit`, `GET /clients/export.xlsx`, `GET/POST /clients/import`, `GET /clients/import/:token`, `POST /clients/import/:token(/cancel)`, `POST /clients`, `/clients/:id`, `/clients/:id/contacts`, `/clients/:id/contacts/:contactId/(primary|delete)`, `/clients/merge`, `/clients/delete-selection`, `/clients/:id/merge`, `/clients/:id/delete`
 - `planning.ts` : `GET /planning`, `GET /planning.ics`, `POST /planning/blocks`, `/planning/blocks/:id`, `/planning/blocks/:id/delete`, `/planning/vacations`, `GET /interventions`, `/interventions/new`, `/interventions/:id`, `/interventions/:id/edit`, `/interventions/:id/export.ics`, `POST /interventions`, `/interventions/:id`, `/interventions/:id/(status|move|resize|billing|send|delete|checklist)`, `POST /interventions/:id/photos` (multer), `GET /interventions/:id/photos/:photoId`, `POST /interventions/:id/photos/:photoId/delete`
-- `admin.ts` : `GET/POST /admin`, `POST /admin/reset`, `POST /admin/users`, `/admin/users/:id(/delete)`, `GET /admin/employees` (page dédiée « Collaborateurs »), `GET /admin/employees/new`, `/admin/employees/:id/edit`, `POST /admin/employees`, `/admin/employees/:id(/delete|/mail)`, `POST /admin/vehicles`, `/admin/vehicles/:id(/delete)`
+- `admin.ts` : `GET/POST /admin`, `POST /admin/reset`, `POST /admin/users`, `/admin/users/:id(/delete)`, `GET /admin/employees` (page dédiée « Collaborateurs »), `GET /admin/employees/new`, `/admin/employees/:id/edit`, `POST /admin/employees`, `/admin/employees/:id(/delete|/mail|/photo|/photo/delete)`, `POST /admin/vehicles`, `/admin/vehicles/:id(/delete)` ; plus `employeePhotoRouter` (`GET /employees/:id/photo`, accessible à tout utilisateur connecté)
 
 ## 5. Détails d'implémentation à ne pas perdre
 
@@ -624,7 +625,7 @@ docker compose logs -f
 curl http://127.0.0.1:3001/health
 ```
 
-**Migration d'une installation existante** : arrêter (`docker compose stop field`), sauvegarder `data/` + `config/app.yaml`, `docker compose up -d --build` (les migrations 001→014 s'appliquent au démarrage), vérifier les logs et `/health`. Pour restaurer sur une autre machine, le clone apporte déjà `data/5customs-field.sqlite` ; copier en plus `data/uploads/` (photos), `data/imports/` si besoin et `config/app.yaml` (jamais versionné). Pour publier une nouvelle version de la base : `docker compose stop field`, `npm run backup-db`, `git add data/5customs-field.sqlite && git commit && git push`, `docker compose start field`.
+**Migration d'une installation existante** : arrêter (`docker compose stop field`), sauvegarder `data/` + `config/app.yaml`, `docker compose up -d --build` (les migrations 001→015 s'appliquent au démarrage), vérifier les logs et `/health`. Pour restaurer sur une autre machine, le clone apporte déjà `data/5customs-field.sqlite` ; copier en plus `data/uploads/` (photos), `data/imports/` si besoin et `config/app.yaml` (jamais versionné). Pour publier une nouvelle version de la base : `docker compose stop field`, `npm run backup-db`, `git add data/5customs-field.sqlite && git commit && git push`, `docker compose start field`.
 
 ## 7. Vérification et recette
 

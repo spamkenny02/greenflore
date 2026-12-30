@@ -279,6 +279,23 @@
   // Formulaire client : séparation par type (4 cartes) + sections adaptées
   // -------------------------------------------------------------------------
 
+  function setupEmployeePhoto() {
+    const preview = document.querySelector('[data-avatar-preview]');
+    if (!preview) return;
+
+    document.querySelectorAll('[data-avatar-form]').forEach((form) => {
+      const input = form.querySelector('[data-avatar-input]');
+      if (!input) return;
+      input.addEventListener('change', () => {
+        const file = input.files && input.files[0];
+        if (!file) return;
+        const url = URL.createObjectURL(file);
+        preview.innerHTML = `<img src="${url}" alt="Aperçu de la photo">`;
+        form.requestSubmit();
+      });
+    });
+  }
+
   function setupClientTypeSelector() {
     const escapeHtml = (s) =>
       String(s ?? '').replace(/[&<>"']/g, (c) =>
@@ -910,6 +927,7 @@
 
     setupClientSelection();
     setupClientTypeSelector();
+    setupEmployeePhoto();
     setupSheetEditor();
     setupWeekAgenda();
     setupSlotDialog();

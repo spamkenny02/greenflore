@@ -7,9 +7,63 @@
     <p class="page-sub">Identité, permis, fonction, responsable et droits d'intervention.</p>
   </div>
   <div class="page-actions">
-    <a class="btn btn--ghost" href="/admin#equipe">Retour</a>
+    <a class="btn btn--ghost" href="/admin/employees">Retour</a>
   </div>
 </header>
+
+<% if (mode === 'edit' && employee) { %>
+  <section class="panel" id="photo">
+    <div class="panel__head">
+      <div>
+        <h2>Photo de profil</h2>
+        <p>Vignette affichée dans la fiche et la liste des collaborateurs (JPEG, PNG ou WebP, 8 Mo max).</p>
+      </div>
+    </div>
+
+    <div class="avatar-editor">
+      <div class="avatar-preview" data-avatar-preview>
+        <% if (employee.photo) { %>
+          <img src="/employees/<%= employee.id %>/photo?v=<%= encodeURIComponent(employee.updated_at) %>" alt="Photo de <%= employee.name %>">
+        <% } else { %>
+          <span class="avatar__initials"><%= (employee.first_name?.[0] || '') + (employee.last_name?.[0] || '') %></span>
+        <% } %>
+      </div>
+
+      <div class="avatar-editor__actions">
+        <form method="post" action="/admin/employees/<%= employee.id %>/photo" enctype="multipart/form-data" data-avatar-form>
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <label class="field">
+            <span class="field__label">Depuis l'ordinateur ou la photothèque du téléphone</span>
+            <input type="file" name="photo" accept="image/jpeg,image/png,image/webp" data-avatar-input>
+            <span class="field__hint">Sur téléphone, ce bouton ouvre la galerie / photothèque.</span>
+          </label>
+          <div class="form-actions">
+            <button class="btn btn--primary btn--sm" type="submit">Téléverser la photo</button>
+          </div>
+        </form>
+
+        <form method="post" action="/admin/employees/<%= employee.id %>/photo" enctype="multipart/form-data" data-avatar-form>
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <label class="field">
+            <span class="field__label">Prendre une photo avec le téléphone</span>
+            <input type="file" name="photo" accept="image/*" capture="environment" data-avatar-input>
+            <span class="field__hint">Ouvre directement l'appareil photo du mobile.</span>
+          </label>
+          <div class="form-actions">
+            <button class="btn btn--ghost btn--sm" type="submit">Envoyer la photo prise</button>
+          </div>
+        </form>
+
+        <% if (employee.photo) { %>
+          <form method="post" action="/admin/employees/<%= employee.id %>/photo/delete" data-confirm="Supprimer la photo de ce collaborateur ?">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <button class="btn btn--danger btn--xs" type="submit">Supprimer la photo</button>
+          </form>
+        <% } %>
+      </div>
+    </div>
+  </section>
+<% } %>
 
 <form method="post" action="<%= action %>" class="panel form">
   <input type="hidden" name="_csrf" value="<%= csrfToken %>">

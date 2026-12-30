@@ -1,10 +1,13 @@
 import { Router, type Request, type Response } from 'express';
+import multer from 'multer';
 import type { AppContext } from '../../context.js';
 import { errorMessage } from '../../errors.js';
 import { logger } from '../../logger.js';
+import { ALLOWED_IMAGE_TYPES } from '../../services/photo-storage.js';
 import type { Employee, UserRole } from '../../types.js';
 import { hashPassword } from '../../util/passwords.js';
 import { getUser, requireAdmin, setFlash } from '../auth.js';
+import { checkCsrf } from '../csrf.js';
 import {
   employeeFormValues,
   emptyEmployeeForm,
@@ -16,6 +19,37 @@ import { actor, parseId } from '../params.js';
 
 function roleFrom(value: unknown): UserRole {
   return value === 'admin' || value === 'editor' ? value : 'viewer';
+}
+
+const photoUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 8 * 1024 * 1024, files: 1 },
+});
+const uploadEmployeePhoto = photoUpload.single('photo');
+
+/** Photo de vignette d'un collaborateur, accessible à tout utilisateur connecté. */
+export function employeePhotoRouter(ctx: AppContext): Router {
+  const router = Router();
+  router.get('/employees/:id/photo', (req: Request, res: Response) => {
+    const id = parseId(req.params.id);
+    const employee = id ? ctx.employees.get(id) : null;
+    const filename = employee?.photo;
+    const buffer = filename ? ctx.photoStorage.read(filename) : null;
+    if (!employee || !buffer) {
+      res.status(404).end();
+      return;
+    }
+
+    const mime = filename!.endsWith('.png')
+      ? 'image/png'
+      : filename!.endsWith('.webp')
+        ? 'image/webp'
+        : 'image/jpeg';
+    res.setHeader('Content-Type', mime);
+    res.setHeader('Cache-Control', 'private, max-age=3600');
+    res.send(buffer);
+  });
+  return router;
 }
 
 export function adminRouter(ctx: AppContext): Router {
@@ -273,10 +307,67 @@ export function adminRouter(ctx: AppContext): Router {
       return;
     }
 
+    if (employee.photo) ctx.photoStorage.delete(employee.photo);
     ctx.employees.delete(employee.id);
     ctx.audit.log(actor(req), 'admin.employee.delete', `salarié #${employee.id} · ${employee.name}`);
     setFlash(req, 'success', `Collaborateur « ${employee.name} » supprimé.`);
     res.redirect('/admin/employees');
+  });
+
+  router.post(
+    '/admin/employees/:id/photo',
+    uploadEmployeePhoto,
+    (req: Request, res: Response, next) => {
+      if (!checkCsrf(req, res)) return;
+      next();
+    },
+    (req: Request, res: Response) => {
+      const id = parseId(req.params.id);
+      const employee = id ? ctx.employees.get(id) : null;
+      const target = `/admin/employees/${id ?? ''}/edit#photo`;
+      if (!employee) {
+        setFlash(req, 'error', 'Collaborateur introuvable.');
+        res.redirect('/admin/employees');
+        return;
+      }
+
+      const file = req.file;
+      if (!file) {
+        setFlash(req, 'error', 'Choisis une photo avant d’enregistrer.');
+        res.redirect(target);
+        return;
+      }
+      if (!ALLOWED_IMAGE_TYPES[file.mimetype]) {
+        setFlash(req, 'error', 'Formats acceptés : JPEG, PNG ou WebP.');
+        res.redirect(target);
+        return;
+      }
+
+      const filename = ctx.photoStorage.save(file.buffer, file.mimetype);
+      ctx.employees.updatePhoto(employee.id, filename);
+      if (employee.photo) ctx.photoStorage.delete(employee.photo);
+      ctx.audit.log(actor(req), 'admin.employee.photo', `salarié #${employee.id} · vignette mise à jour`);
+      setFlash(req, 'success', `Photo de « ${employee.name} » mise à jour.`);
+      res.redirect(target);
+    },
+  );
+
+  router.post('/admin/employees/:id/photo/delete', (req: Request, res: Response) => {
+    const id = parseId(req.params.id);
+    const employee = id ? ctx.employees.get(id) : null;
+    if (!employee) {
+      setFlash(req, 'error', 'Collaborateur introuvable.');
+      res.redirect('/admin/employees');
+      return;
+    }
+
+    if (employee.photo) {
+      ctx.photoStorage.delete(employee.photo);
+      ctx.employees.updatePhoto(employee.id, null);
+      ctx.audit.log(actor(req), 'admin.employee.photo.delete', `salarié #${employee.id}`);
+    }
+    setFlash(req, 'success', 'Photo supprimée.');
+    res.redirect(`/admin/employees/${employee.id}/edit#photo`);
   });
 
   router.post('/admin/vehicles', (req: Request, res: Response) => {

@@ -337,6 +337,10 @@ export const MIGRATIONS: string[] = [
   `
   ALTER TABLE clients ADD COLUMN extra TEXT NOT NULL DEFAULT '{}';
   `,
+  // 015 : vignette photo par collaborateur (fichier dans data/uploads).
+  `
+  ALTER TABLE employees ADD COLUMN photo TEXT;
+  `,
 ];
 
 export type Database = DatabaseSync;
