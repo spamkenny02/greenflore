@@ -275,6 +275,101 @@
   // Sélection multiple dans la liste des clients
   // -------------------------------------------------------------------------
 
+  // -------------------------------------------------------------------------
+  // Formulaire client : séparation par type (4 cartes) + sections adaptées
+  // -------------------------------------------------------------------------
+
+  function setupClientTypeSelector() {
+    const escapeHtml = (s) =>
+      String(s ?? '').replace(/[&<>"']/g, (c) =>
+        ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
+      );
+    const form = document.querySelector('[data-client-type-step]')?.closest('form');
+    if (!form) return;
+
+    const sections = [...form.querySelectorAll('.client-type-fields')];
+    const cards = [...form.querySelectorAll('.client-type-card')];
+
+    const apply = () => {
+      const checked = form.querySelector('input[name="kind"]:checked');
+      const kind = checked ? checked.value : 'particulier';
+      for (const section of sections) {
+        section.hidden = section.dataset.kind !== kind;
+      }
+      for (const card of cards) {
+        const input = card.querySelector('input[name="kind"]');
+        card.classList.toggle('is-selected', Boolean(input && input.checked));
+      }
+    };
+
+    form.querySelectorAll('input[name="kind"]').forEach((input) => {
+      input.addEventListener('change', apply);
+    });
+    apply();
+
+    // Autocomplétion d'adresse : préremplit code postal et ville si disponibles.
+    const address = form.querySelector('input[name="address"]');
+    const postal = form.querySelector('input[name="postal_code"]');
+    const city = form.querySelector('input[name="city"]');
+    if (!address || !postal || !city) return;
+
+    let timer = null;
+    let seq = 0;
+    address.setAttribute('autocomplete', 'off');
+    const box = document.createElement('ul');
+    box.className = 'address-suggestions';
+    box.hidden = true;
+    address.parentNode.appendChild(box);
+
+    const close = () => {
+      box.hidden = true;
+      box.innerHTML = '';
+    };
+
+    address.addEventListener('input', () => {
+      clearTimeout(timer);
+      const q = address.value.trim();
+      if (q.length < 5) {
+        close();
+        return;
+      }
+      timer = setTimeout(async () => {
+        const current = ++seq;
+        try {
+          const r = await fetch(
+            'https://api-adresse.data.gouv.fr/search/?limit=5&autocomplete=1&q=' +
+              encodeURIComponent(q),
+          );
+          if (!r.ok) throw new Error('suggestions');
+          const data = await r.json();
+          if (current !== seq) return;
+          const features = data.features || [];
+          box.innerHTML = features
+            .map(
+              (f) =>
+                `<li role="option" data-label="${escapeHtml(f.properties.label)}" data-cp="${escapeHtml(f.properties.postcode || '')}" data-city="${escapeHtml(f.properties.city || '')}">${escapeHtml(f.properties.label)}</li>`,
+            )
+            .join('');
+          box.hidden = features.length === 0;
+        } catch {
+          close();
+        }
+      }, 300);
+    });
+
+    box.addEventListener('mousedown', (event) => {
+      const item = event.target.closest('li[data-label]');
+      if (!item) return;
+      event.preventDefault();
+      address.value = item.dataset.label;
+      if (item.dataset.cp) postal.value = item.dataset.cp;
+      if (item.dataset.city) city.value = item.dataset.city;
+      close();
+    });
+
+    address.addEventListener('blur', () => setTimeout(close, 200));
+  }
+
   function setupClientSelection() {
     const form = document.querySelector('[data-merge-form]');
     if (!form) return;
@@ -814,6 +909,7 @@
     }
 
     setupClientSelection();
+    setupClientTypeSelector();
     setupSheetEditor();
     setupWeekAgenda();
     setupSlotDialog();

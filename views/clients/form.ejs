@@ -1,5 +1,34 @@
 <%- include('../partials/head') %>
 
+<%
+  // Champs spécifiques au type de client (stockés dans clients.extra en JSON).
+  const extraVal = (key) => (values.extra && values.extra[key] !== undefined ? values.extra[key] : '');
+  const xf = (label, key, type = 'text', ph = '', full = false, opts = []) => {
+    const v = extraVal(key);
+    const name = `extra_${key}`;
+    const cls = full ? 'field field--span2' : 'field';
+    let control;
+    if (type === 'select') {
+      control = `<select name="${name}"><option value="">Choisir…</option>${opts.map((o) => `<option value="${o}" ${v === o ? 'selected' : ''}>${o}</option>`).join('')}</select>`;
+    } else if (type === 'textarea') {
+      control = `<textarea name="${name}" rows="2" maxlength="1000">${v}</textarea>`;
+    } else {
+      control = `<input type="${type}" name="${name}" value="${v}" maxlength="${type === 'number' ? 12 : 1000}">${ph ? `<span class="field__hint">${ph}</span>` : ''}`;
+    }
+    return `<label class="${cls}"><span class="field__label">${label}</span>${control}</label>`;
+  };
+  const xc = (label, key, hint = '') => {
+    const checked = extraVal(key) === true || extraVal(key) === 'on';
+    return `<label class="field field--span2 checkbox"><input type="checkbox" name="extra_${key}" ${checked ? 'checked' : ''}><span><strong>${label}</strong>${hint ? `<small>${hint}</small>` : ''}</span></label>`;
+  };
+  const CLIENT_TYPES = [
+    { key: 'particulier', label: 'Particulier', desc: "Maison, appartement, jardin ou terrasse d'un client privé.", icon: '<circle cx="20" cy="13" r="6"/><path d="M7 35c1-8 6-12 13-12s12 4 13 12"/>' },
+    { key: 'copropriete', label: 'Copropriété', desc: 'Résidence gérée par un syndic et un conseil syndical.', icon: '<path d="M6 35V9h16v26M22 35V17h12v18M3 35h34M11 15h6M11 21h6M11 27h6M27 23h4M27 29h4"/>' },
+    { key: 'entreprise', label: 'Entreprise', desc: 'Société, commerce, artisan ou profession libérale.', icon: '<rect x="5" y="13" width="30" height="21" rx="3"/><path d="M15 13V9h10v4M5 22h30M18 22v4h4v-4"/>' },
+    { key: 'institution', label: 'Institution', desc: "Collectivité, établissement public, école, hôpital…", icon: '<path d="M20 5 5 13h30zM9 17v13M16 17v13M24 17v13M31 17v13M5 34h30M3 37h34"/>' },
+  ];
+%>
+
 <header class="page-head">
   <div>
     <p class="eyebrow"><%= mode === 'new' ? 'Fichier client' : 'Modifier la fiche' %></p>
@@ -14,40 +43,46 @@
 <form method="post" action="<%= action %>" class="panel form">
   <input type="hidden" name="_csrf" value="<%= csrfToken %>">
 
+  <section class="form-section" data-client-type-step>
+    <div class="form-section__head">
+      <h2>Étape 1 · Type de client <span class="req">*</span></h2>
+      <p>Choisis le type : le formulaire s'adapte aux informations utiles.</p>
+    </div>
+    <div class="client-type-grid" role="radiogroup" aria-label="Type de client">
+      <% for (const type of CLIENT_TYPES) { %>
+        <label class="client-type-card">
+          <input type="radio" name="kind" value="<%= type.key %>" <%= values.kind === type.key ? 'checked' : '' %> required>
+          <svg viewBox="0 0 40 40" aria-hidden="true"><%- type.icon %></svg>
+          <span><strong><%= type.label %></strong><small><%= type.desc %></small></span>
+        </label>
+      <% } %>
+    </div>
+    <% if (errors.kind) { %><span class="field__error"><%= errors.kind %></span><% } %>
+  </section>
+
   <section class="form-section">
     <div class="form-section__head">
-      <h2>Identité</h2>
+      <h2>Étape 2 · Identité</h2>
       <p>Qui est ce client et comment le reconnaître.</p>
     </div>
     <div class="form-grid">
-      <label class="field">
-        <span class="field__label">Type de client <span class="req">*</span></span>
-        <select name="kind" required>
-          <option value="particulier" <%= values.kind === 'particulier' ? 'selected' : '' %>>Particulier</option>
-          <option value="entreprise" <%= values.kind === 'entreprise' ? 'selected' : '' %>>Entreprise</option>
-          <option value="copropriete" <%= values.kind === 'copropriete' ? 'selected' : '' %>>Copropriété</option>
-          <option value="institution" <%= values.kind === 'institution' ? 'selected' : '' %>>Institution (mairie, administration…)</option>
-        </select>
-        <% if (errors.kind) { %><span class="field__error"><%= errors.kind %></span><% } %>
-      </label>
-
       <label class="field">
         <span class="field__label">N° client</span>
         <input type="text" name="reference" value="<%= values.reference %>" maxlength="40" placeholder="Ex. 21">
         <% if (errors.reference) { %><span class="field__error"><%= errors.reference %></span><% } %>
       </label>
 
-      <label class="field field--span2">
-        <span class="field__label">Nom du client <span class="req">*</span></span>
-        <input type="text" name="name" value="<%= values.name %>" maxlength="120" required autofocus placeholder="M et Mme VIGNAUD / Greenflore SAS">
-        <% if (errors.name) { %><span class="field__error"><%= errors.name %></span><% } %>
-      </label>
-
       <label class="field">
         <span class="field__label">Nom utilisé par Greenflore</span>
         <input type="text" name="display_name" value="<%= values.displayName %>" maxlength="120" placeholder="Ex. VIGNEAU">
-        <span class="field__hint">Le nom court affiché dans les listes.</span>
+        <span class="field__hint">Nom court affiché dans les listes, devis et planning.</span>
         <% if (errors.displayName) { %><span class="field__error"><%= errors.displayName %></span><% } %>
+      </label>
+
+      <label class="field field--span2">
+        <span class="field__label">Nom du client <span class="req">*</span></span>
+        <input type="text" name="name" value="<%= values.name %>" maxlength="120" required placeholder="M et Mme VIGNAUD / Résidence Les Tilleuls / Mairie de Sèvres">
+        <% if (errors.name) { %><span class="field__error"><%= errors.name %></span><% } %>
       </label>
 
       <label class="field">
@@ -58,12 +93,100 @@
     </div>
   </section>
 
+  <section class="form-section client-type-fields" data-kind="particulier">
+    <div class="form-section__head">
+      <h2>Informations · Particulier</h2>
+      <p>Identité, lieu d'intervention et préférences de contact.</p>
+    </div>
+    <div class="form-grid">
+      <%- xf('Civilité', 'part_civilite', 'select', '', false, ['Madame', 'Monsieur', 'Autre']) %>
+      <%- xf('Mode de contact préféré', 'part_contact_pref', 'select', '', false, ['Téléphone', 'E-mail', 'SMS']) %>
+      <%- xf('Téléphone secondaire', 'part_tel2', 'tel') %>
+      <%- xf('Type de logement', 'part_logement', 'select', '', false, ['Maison', 'Appartement', 'Terrasse / balcon', 'Autre']) %>
+      <%- xf('Surface à entretenir (m²)', 'part_surface', 'number') %>
+      <%- xc("L'intervention a lieu à une autre adresse", 'part_lieu_diff', "Coche si le chantier n'est pas à l'adresse du client.") %>
+      <%- xf("Adresse d'intervention complète", 'part_lieu_adresse', 'text', 'N°, rue, code postal, ville', true) %>
+      <%- xf('Code d’accès / consignes', 'part_acces', 'text', '', true) %>
+    </div>
+  </section>
+
+  <section class="form-section client-type-fields" data-kind="copropriete">
+    <div class="form-section__head">
+      <h2>Informations · Copropriété</h2>
+      <p>Résidence, syndic et conseil syndical.</p>
+    </div>
+    <div class="form-grid">
+      <%- xf('Nom de la résidence', 'copro_nom', 'text', '', true) %>
+      <%- xf("Surface d'espaces verts (m²)", 'copro_surface_verte', 'number') %>
+      <%- xf('Accès / digicode / consignes', 'copro_acces', 'text', '', true) %>
+      <%- xf('Type de syndic', 'syndic_type', 'select', '', false, ['Professionnel', 'Bénévole', 'Coopératif']) %>
+      <%- xf('Cabinet / nom du syndic', 'syndic_cabinet') %>
+      <%- xf('Gestionnaire de la copropriété', 'syndic_gestionnaire') %>
+      <%- xf('Téléphone du syndic', 'syndic_tel', 'tel') %>
+      <%- xf('E-mail du syndic', 'syndic_email', 'email') %>
+      <%- xf('E-mail de facturation', 'syndic_email_fact', 'email', 'Si différent de l’e-mail du syndic') %>
+      <%- xf('Date de la prochaine assemblée générale', 'copro_ag', 'date') %>
+      <%- xf('Président(e) du conseil syndical — nom et prénom', 'cs_nom') %>
+      <%- xf('Téléphone du conseil syndical', 'cs_tel', 'tel') %>
+      <%- xf('E-mail du conseil syndical', 'cs_email', 'email') %>
+    </div>
+  </section>
+
+  <section class="form-section client-type-fields" data-kind="entreprise">
+    <div class="form-section__head">
+      <h2>Informations · Entreprise</h2>
+      <p>Société, site à entretenir, contact et facturation.</p>
+    </div>
+    <div class="form-grid">
+      <%- xf('Raison sociale', 'ent_raison', 'text', '', true) %>
+      <%- xf('Nom commercial / enseigne', 'ent_enseigne') %>
+      <%- xf('Forme juridique', 'ent_forme', 'select', '', false, ['SAS / SASU', 'SARL / EURL', 'SA', 'SCI', 'Entreprise individuelle / micro', 'Association', 'Autre']) %>
+      <%- xf('SIREN', 'ent_siren', 'text', '9 chiffres') %>
+      <%- xf('SIRET du siège', 'ent_siret', 'text', '14 chiffres') %>
+      <%- xf('N° de TVA intracommunautaire', 'ent_tva', 'text', 'FR12345678901') %>
+      <%- xf('Code NAF / APE', 'ent_naf', 'text', '8130Z') %>
+      <%- xf('Effectif', 'ent_effectif', 'select', '', false, ['1 à 9', '10 à 49', '50 à 249', '250 et plus']) %>
+      <%- xf('Site internet', 'ent_site') %>
+      <%- xc('Le site d’intervention est différent du siège', 'ent_site_diff') %>
+      <%- xf('Adresse du site à entretenir', 'ent_site_adresse', 'text', 'N°, rue, code postal, ville', true) %>
+      <%- xf('Fonction du contact principal', 'ent_ctc_fonction') %>
+      <%- xf('E-mail de facturation', 'ent_fact_email', 'email') %>
+      <%- xf('Service / contact comptabilité', 'ent_fact_contact') %>
+      <%- xf('Mode de règlement', 'ent_paiement', 'select', '', false, ['Virement', 'Prélèvement SEPA', 'Chèque', 'Carte bancaire']) %>
+      <%- xf('Délai de paiement', 'ent_delai', 'select', '', false, ['À réception', '30 jours', '45 jours fin de mois', '60 jours']) %>
+      <%- xc('Bon de commande obligatoire', 'ent_bon') %>
+    </div>
+  </section>
+
+  <section class="form-section client-type-fields" data-kind="institution">
+    <div class="form-section__head">
+      <h2>Informations · Institution</h2>
+      <p>Organisme, référent et commande publique.</p>
+    </div>
+    <div class="form-grid">
+      <%- xf("Nom de l'organisme", 'inst_nom', 'text', '', true) %>
+      <%- xf('Nature', 'inst_type', 'select', '', false, ['Commune / intercommunalité', 'Département / Région', 'État / administration', "Établissement d'enseignement", 'Établissement de santé', 'Bailleur social', 'Association reconnue d’utilité publique', 'Autre']) %>
+      <%- xf('Service / direction concerné', 'inst_service') %>
+      <%- xf('SIRET', 'inst_siret', 'text', '14 chiffres') %>
+      <%- xf('Code APE', 'inst_ape', 'text', '8411Z') %>
+      <%- xf('Fonction du référent', 'inst_ref_fonction') %>
+      <%- xf("N° de marché / accord-cadre", 'inst_marche') %>
+      <%- xf("N° d'engagement / bon de commande", 'inst_engagement') %>
+      <%- xf('Facturation via Chorus Pro', 'inst_chorus', 'select', '', false, ['Oui', 'Non']) %>
+      <%- xf('Code service exécutant (Chorus Pro)', 'inst_code_service') %>
+      <%- xf('Ordonnateur / signataire (nom et fonction)', 'inst_signataire') %>
+      <%- xf('E-mail de facturation', 'inst_fact_email', 'email') %>
+      <%- xf('Délai global de paiement', 'inst_delai', 'select', '', false, ['30 jours', '45 jours', '60 jours']) %>
+    </div>
+  </section>
+
   <section class="form-section">
     <div class="form-section__head">
       <h2>Contrat</h2>
       <p>Références, montants et dates issus du dossier client.</p>
     </div>
     <div class="form-grid">
+      <%- xc("Contrat d'entretien à l'année", 'contrat_annuel', 'Coche pour mettre en avant les informations contractuelles ci-dessous.') %>
       <label class="field">
         <span class="field__label">N° de contrat</span>
         <input type="text" name="contract_number" value="<%= values.contractNumber %>" maxlength="60" placeholder="Ex. 2601201">

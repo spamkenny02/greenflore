@@ -32,6 +32,7 @@ export interface Client {
   contact_name: string | null;
   contact_role: string | null;
   contact_address: string | null;
+  extra: string;
   created_at: string;
   updated_at: string;
   intervention_count?: number;
@@ -64,7 +65,10 @@ export interface ClientInput {
   contactName: string | null;
   contactRole: string | null;
   contactAddress: string | null;
+  extra?: Record<string, string | boolean>;
 }
+
+export type ClientExtra = Record<string, string | boolean>;
 
 export interface ClientContact {
   id: number;
@@ -275,7 +279,7 @@ export interface UserInput {
 // Compte rendu de visite (assistant 4 étapes)
 // ---------------------------------------------------------------------------
 
-export const REPORT_KINDS = ['Résidence', 'Société', 'Particulier'] as const;
+export const REPORT_KINDS = ['Résidence', 'Société', 'Particulier', 'Institution'] as const;
 export type ReportKind = (typeof REPORT_KINDS)[number];
 
 export const REPORT_STATES = ['Bon', 'Moyen', 'Dégradé', 'Critique'] as const;
@@ -314,9 +318,22 @@ export const REPORT_PROPOSAL_ACTIONS = [
   'Proposer un devis', 'Reprendre la prestation', 'Refaire la prestation', 'Autre',
 ] as const;
 export const REPORT_DEMANDEURS = {
-  Résidence: ['Le syndic de copropriété', 'Le conseil syndical', 'La société greenflore', 'Un copropriétaire', 'Autre'],
-  Société: ['Le dirigeant / gérant', 'Le responsable du site', 'La société greenflore', 'Autre'],
-  Particulier: ['Le propriétaire', 'Le locataire', 'La société greenflore', 'Autre'],
+  Résidence: [
+    'Le syndic de copropriété', 'Le conseil syndical', 'La société greenflore',
+    'Un copropriétaire', 'Le gardien / responsable du site', 'Autre',
+  ],
+  Société: [
+    'Le dirigeant / gérant', 'Le responsable du site', 'Le service des services généraux',
+    'La société greenflore', 'Autre',
+  ],
+  Particulier: [
+    'Le propriétaire', 'Le locataire', 'La société greenflore',
+    'Un membre de la famille', 'Autre',
+  ],
+  Institution: [
+    'La collectivité / la mairie', 'Le service concerné', 'La société greenflore',
+    'Un élu / un responsable de service', 'Autre',
+  ],
 } as const;
 
 export interface VisitReportInfo {
@@ -343,6 +360,13 @@ export interface VisitReportInfo {
   meteo: string;
   acces: string;
   objet: string;
+  instNature: string;
+  instService: string;
+  instSiret: string;
+  instRefNom: string;
+  instRefFonction: string;
+  instRefTel: string;
+  instRefMail: string;
 }
 
 export interface VisitReportPhoto {
@@ -427,6 +451,13 @@ export function blankVisitReportState(visiteur = ''): VisitReportState {
       meteo: '',
       acces: '',
       objet: '',
+      instNature: '',
+      instService: '',
+      instSiret: '',
+      instRefNom: '',
+      instRefFonction: '',
+      instRefTel: '',
+      instRefMail: '',
     },
     zones: [],
     props: [],

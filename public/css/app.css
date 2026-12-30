@@ -2230,3 +2230,91 @@ select { cursor: pointer; }
   .rw-report__banner { margin: 0 0 16px; border-radius: 0; }
   .rw-photos--report img { max-height: 70mm; }
 }
+
+/* ==========================================================================
+   Formulaire client : sélection du type (4 cartes, modèle Canva Greenflore)
+   ========================================================================== */
+
+.client-type-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.client-type-card {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 16px 18px;
+  min-width: 0;
+  border: 2px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--panel);
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s, box-shadow 0.15s, transform 0.15s;
+}
+.client-type-card:hover {
+  border-color: var(--lime);
+  transform: translateY(-1px);
+}
+.client-type-card input[type="radio"] {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+.client-type-card svg {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  fill: none;
+  stroke: var(--lime);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.client-type-card strong { display: block; font-size: 16px; color: var(--text); }
+.client-type-card small { display: block; margin-top: 3px; font-size: 12.5px; line-height: 1.4; color: var(--muted); }
+.client-type-card.is-selected,
+.client-type-card:has(input:checked) {
+  border-color: var(--lime);
+  background: var(--lime);
+  box-shadow: 0 8px 24px rgba(47, 143, 70, 0.2);
+}
+.client-type-card.is-selected strong,
+.client-type-card:has(input:checked) strong { color: #fff; }
+.client-type-card.is-selected small,
+.client-type-card:has(input:checked) small { color: #e2f3e3; }
+.client-type-card.is-selected svg,
+.client-type-card:has(input:checked) svg { stroke: #fff; }
+.client-type-card:has(input:focus-visible) { outline: 3px solid var(--lime-line); outline-offset: 2px; }
+
+.client-type-fields { border-left: 3px solid var(--lime-line); }
+
+.address-suggestions {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  z-index: 20;
+  margin: 4px 0 0;
+  padding: 4px;
+  border: 1px solid var(--lime);
+  border-radius: var(--radius-xs);
+  background: var(--panel);
+  box-shadow: 0 10px 28px rgba(31, 71, 42, 0.16);
+  list-style: none;
+  max-height: 240px;
+  overflow: auto;
+}
+.address-suggestions li {
+  padding: 8px 10px;
+  border-radius: 7px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.address-suggestions li:hover { background: var(--lime-soft); }
+
+@media (max-width: 760px) {
+  .client-type-grid { grid-template-columns: minmax(0, 1fr); }
+}

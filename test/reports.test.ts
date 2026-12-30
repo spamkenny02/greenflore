@@ -7,9 +7,9 @@ import { hashPassword } from '../src/util/passwords.js';
 import { blankVisitReportState, type VisitReportState } from '../src/types.js';
 import { visitReportStateSchema } from '../src/validation.js';
 
-test('migration 013 : comptes rendus de visite et photos', () => {
+test('migrations 013-014 : comptes rendus de visite et champs clients par type', () => {
   const db = openDatabase(':memory:');
-  assert.equal((db.prepare('PRAGMA user_version').get() as { user_version: number }).user_version, 13);
+  assert.equal((db.prepare('PRAGMA user_version').get() as { user_version: number }).user_version, 14);
 
   const users = new UserRepository(db);
   const admin = users.ensureAdmin('admin', hashPassword('secret123'));

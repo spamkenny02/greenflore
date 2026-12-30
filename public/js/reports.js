@@ -163,13 +163,61 @@
     </div>`;
   }
 
+  function typeDetailsCard() {
+    const i = S.info;
+    if (i.kind === 'Résidence') {
+      return `<div class="rw-card"><h2>La résidence</h2><p class="rw-h">Le site visité et la personne qui vous accueille.</p>
+        <div class="rw-grid">
+          ${fld('Nom de la résidence', 'client')}${fldSurf()}
+          <div class="rw-full">${fld('Adresse de la résidence', 'adresse')}</div>
+          ${fld('Nom du contact sur place', 'siteNom')}${fld('Fonction du contact sur place', 'siteFonction', 'text', 'ex. gardien, président du conseil syndical')}
+          ${fld('Téléphone du contact sur place', 'siteTel', 'tel')}${fld('E-mail du contact sur place', 'siteMail', 'email')}
+        </div></div>
+        <div class="rw-card"><h2>Le syndic</h2><p class="rw-h">Le gestionnaire de la copropriété.</p>
+        <div class="rw-grid">
+          ${fld('Nom du syndic', 'syndic')}${fld('Nom du contact du syndic', 'syndicContact')}
+          ${fld('Fonction du contact du syndic', 'syndicFonction', 'text', 'ex. gestionnaire de copropriété')}${fld('Téléphone du contact du syndic', 'syndicTel', 'tel')}
+          <div class="rw-full">${fld('E-mail du contact du syndic', 'syndicMail', 'email')}</div>
+        </div></div>`;
+    }
+    if (i.kind === 'Société') {
+      return `<div class="rw-card"><h2>La société</h2><p class="rw-h">L'entreprise dont les espaces verts sont visités.</p>
+        <div class="rw-grid">
+          ${fld('Nom de la société', 'client')}${fldSurf()}
+          <div class="rw-full">${fld('Adresse de la société', 'adresse')}</div>
+          ${fld('Nom du contact sur place', 'siteNom')}${fld('Fonction du contact sur place', 'siteFonction', 'text', 'ex. responsable des services généraux')}
+          ${fld('Téléphone du contact sur place', 'siteTel', 'tel')}${fld('E-mail du contact sur place', 'siteMail', 'email')}
+        </div></div>`;
+    }
+    if (i.kind === 'Institution') {
+      return `<div class="rw-card"><h2>L'institution</h2><p class="rw-h">Collectivité, établissement public, école, hôpital…</p>
+        <div class="rw-grid">
+          ${fld("Nom de l'organisme", 'client')}${fldSurf()}
+          <div class="rw-full">${fld("Adresse de l'établissement", 'adresse')}</div>
+          ${fld('Nature', 'instNature', 'text', 'ex. commune, établissement scolaire')}${fld('Service / direction concerné', 'instService')}
+          ${fld('SIRET', 'instSiret')}${fld("Code d'accès / consignes", 'acces')}
+        </div></div>
+        <div class="rw-card"><h2>Référent du service</h2>
+        <div class="rw-grid">
+          ${fld('Nom du référent', 'instRefNom')}${fld('Fonction', 'instRefFonction')}
+          ${fld('Téléphone', 'instRefTel', 'tel')}${fld('E-mail', 'instRefMail', 'email')}
+        </div></div>`;
+    }
+    return `<div class="rw-card"><h2>Le client</h2>
+      <div class="rw-grid">
+        ${fld('Nom du client', 'client')}${fld('Téléphone / e-mail', 'contact')}
+        <div class="rw-full">${fld('Adresse du site', 'adresse')}</div>
+        ${fldSurf()}${fld('Interlocuteur sur place / accès', 'acces')}
+      </div></div>`;
+  }
+
   function stepInfo() {
     const i = S.info;
     return `
       ${clientPicker()}
       <div class="rw-card">
         <h2>Type de visite</h2>
-        <p class="rw-h">Résidence (copropriété, lotissement), société ou jardin de particulier.</p>
+        <p class="rw-h">Résidence, société, particulier ou institution.</p>
         <div class="rw-seg">
           ${C.kinds
             .map((k) => `<button type="button" class="${i.kind === k ? 'is-on' : ''}" data-kind="${esc(k)}">${esc(k)}</button>`)
@@ -177,36 +225,7 @@
         </div>
       </div>
       ${demCard()}
-      ${
-        i.kind === 'Résidence'
-          ? `<div class="rw-card"><h2>La résidence</h2><p class="rw-h">Le site visité et la personne qui vous accueille.</p>
-            <div class="rw-grid">
-              ${fld('Nom de la résidence', 'client')}${fldSurf()}
-              <div class="rw-full">${fld('Adresse de la résidence', 'adresse')}</div>
-              ${fld('Nom du contact sur place', 'siteNom')}${fld('Fonction du contact sur place', 'siteFonction', 'text', 'ex. gardien, président du conseil syndical')}
-              ${fld('Téléphone du contact sur place', 'siteTel', 'tel')}${fld('E-mail du contact sur place', 'siteMail', 'email')}
-            </div></div>
-            <div class="rw-card"><h2>Le syndic</h2><p class="rw-h">Le gestionnaire de la copropriété.</p>
-            <div class="rw-grid">
-              ${fld('Nom du syndic', 'syndic')}${fld('Nom du contact du syndic', 'syndicContact')}
-              ${fld('Fonction du contact du syndic', 'syndicFonction', 'text', 'ex. gestionnaire de copropriété')}${fld('Téléphone du contact du syndic', 'syndicTel', 'tel')}
-              <div class="rw-full">${fld('E-mail du contact du syndic', 'syndicMail', 'email')}</div>
-            </div></div>`
-          : i.kind === 'Société'
-            ? `<div class="rw-card"><h2>La société</h2><p class="rw-h">L'entreprise dont les espaces verts sont visités.</p>
-              <div class="rw-grid">
-                ${fld('Nom de la société', 'client')}${fldSurf()}
-                <div class="rw-full">${fld('Adresse de la société', 'adresse')}</div>
-                ${fld('Nom du contact sur place', 'siteNom')}${fld('Fonction du contact sur place', 'siteFonction', 'text', 'ex. responsable des services généraux')}
-                ${fld('Téléphone du contact sur place', 'siteTel', 'tel')}${fld('E-mail du contact sur place', 'siteMail', 'email')}
-              </div></div>`
-            : `<div class="rw-card"><h2>Le client</h2>
-              <div class="rw-grid">
-                ${fld('Nom du client', 'client')}${fld('Téléphone / e-mail', 'contact')}
-                <div class="rw-full">${fld('Adresse du site', 'adresse')}</div>
-                ${fldSurf()}${fld('Interlocuteur sur place / accès', 'acces')}
-              </div></div>`
-      }
+      ${typeDetailsCard()}
       <div class="rw-card"><h2>La visite</h2>
         <div class="rw-grid">
           ${fld('Date', 'date', 'date')}${fld('Heure', 'heure', 'time')}
@@ -379,6 +398,12 @@
     if (i.kind === 'Particulier') {
       rows.push(['Contact', i.contact], ['Surface', surf(i)]);
       rows.push(['Visite par', i.visiteur], ['Météo', i.meteo]);
+    } else if (i.kind === 'Institution') {
+      rows.push(['Surface', surf(i)], ['Météo', i.meteo]);
+      rows.push(['Nature', i.instNature], ['Service / direction', i.instService]);
+      rows.push(['SIRET', i.instSiret], ['Référent', [i.instRefNom, i.instRefFonction].filter(Boolean).join(' · ')]);
+      rows.push(['Coordonnées référent', [i.instRefTel, i.instRefMail].filter(Boolean).join(' · ')]);
+      rows.push(['Visite par', i.visiteur]);
     } else {
       rows.push(['Surface', surf(i)], ['Météo', i.meteo]);
       rows.push(

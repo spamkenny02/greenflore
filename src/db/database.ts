@@ -332,6 +332,11 @@ export const MIGRATIONS: string[] = [
   CREATE INDEX IF NOT EXISTS idx_visit_report_photos_report
     ON visit_report_photos(report_id);
   `,
+  // 014 : champs spécifiques au type de client (JSON), inspirés du
+  // formulaire « Nouveau client » Canva Greenflore.
+  `
+  ALTER TABLE clients ADD COLUMN extra TEXT NOT NULL DEFAULT '{}';
+  `,
 ];
 
 export type Database = DatabaseSync;

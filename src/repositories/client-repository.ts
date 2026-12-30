@@ -38,6 +38,7 @@ function inputValues(input: ClientInput): Array<string | number | null> {
     input.contactName,
     input.contactRole,
     input.contactAddress,
+    JSON.stringify(input.extra ?? {}),
   ];
 }
 
@@ -47,13 +48,13 @@ const INSERT_SQL = `
     reference, contract_number, contract_started_on, contract_last_on, sap_status,
     visits_per_year, estimated_minutes, monthly_amount_cents, annual_amount_cents,
     contract_review_on, signed_on, remarks, contact_name, contact_role, contact_address,
-    created_at, updated_at
+    extra, created_at, updated_at
   ) VALUES (
     ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
     ?, ?, ?, ?, ?,
     ?, ?, ?, ?,
     ?, ?, ?, ?, ?, ?,
-    ?, ?
+    ?, ?, ?
   )
 `;
 
@@ -65,7 +66,7 @@ const UPDATE_SQL = `
     sap_status = ?, visits_per_year = ?, estimated_minutes = ?,
     monthly_amount_cents = ?, annual_amount_cents = ?, contract_review_on = ?,
     signed_on = ?, remarks = ?, contact_name = ?, contact_role = ?, contact_address = ?,
-    updated_at = ?
+    extra = ?, updated_at = ?
   WHERE id = ?
 `;
 

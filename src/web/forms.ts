@@ -2,6 +2,7 @@ import type {
   Client,
   ChecklistItem,
   ClientContactInput,
+  ClientExtra,
   CustomFields,
   Employee,
   EmployeeInput,
@@ -78,6 +79,29 @@ export interface ParseResult<T, I> {
 // Clients
 // ---------------------------------------------------------------------------
 
+/** Cases à cocher du formulaire client spécifique au type (préfixe `extra_`). */
+const CLIENT_EXTRA_FLAGS = new Set([
+  'part_lieu_diff',
+  'contrat_annuel',
+  'ent_site_diff',
+  'ent_bon',
+]);
+
+function parseClientExtra(raw: string | null | undefined): ClientExtra {
+  if (!raw) return {};
+  try {
+    const parsed = JSON.parse(raw) as unknown;
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+    const result: ClientExtra = {};
+    for (const [key, value] of Object.entries(parsed)) {
+      if (typeof value === 'string' || typeof value === 'boolean') result[key] = value;
+    }
+    return result;
+  } catch {
+    return {};
+  }
+}
+
 export interface ClientFormValues {
   kind: string;
   name: string;
@@ -104,6 +128,7 @@ export interface ClientFormValues {
   phone: string;
   notes: string;
   remarks: string;
+  extra: ClientExtra;
 }
 
 export function emptyClientForm(): ClientFormValues {
@@ -133,6 +158,7 @@ export function emptyClientForm(): ClientFormValues {
     phone: '',
     notes: '',
     remarks: '',
+    extra: {},
   };
 }
 
@@ -169,6 +195,7 @@ export function clientFormValues(client: Client): ClientFormValues {
     phone: client.phone ?? '',
     notes: client.notes ?? '',
     remarks: client.remarks ?? '',
+    extra: parseClientExtra(client.extra),
   };
 }
 
@@ -176,6 +203,17 @@ export function parseClientForm(
   body: Record<string, unknown>,
 ): ParseResult<ClientFormValues, ClientInput> {
   const kindValue = text(body, 'kind');
+  const extra: ClientExtra = {};
+  for (const [key, value] of Object.entries(body)) {
+    if (!key.startsWith('extra_')) continue;
+    const field = key.slice('extra_'.length);
+    if (!/^[a-z0-9_]{1,60}$/.test(field)) continue;
+    extra[field] = CLIENT_EXTRA_FLAGS.has(field)
+      ? value === 'on' || value === true
+      : typeof value === 'string'
+        ? value.trim().slice(0, 1000)
+        : '';
+  }
   const values: ClientFormValues = {
     kind: isClientKind(kindValue) ? kindValue : 'particulier',
     name: text(body, 'name'),
@@ -202,6 +240,7 @@ export function parseClientForm(
     phone: text(body, 'phone'),
     notes: text(body, 'notes'),
     remarks: text(body, 'remarks'),
+    extra,
   };
 
   const errors: Record<string, string> = {};
@@ -276,6 +315,7 @@ export function parseClientForm(
     contactName: values.contactName,
     contactRole: values.contactRole,
     contactAddress: values.contactAddress,
+    extra: values.extra,
   });
 
   if (!parsed.success) {
@@ -320,6 +360,7 @@ export function parseClientForm(
       contactName: parsed.data.contactName ?? null,
       contactRole: parsed.data.contactRole ?? null,
       contactAddress: parsed.data.contactAddress ?? null,
+      extra: parsed.data.extra,
     },
   };
 }

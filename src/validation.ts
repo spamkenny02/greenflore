@@ -87,6 +87,9 @@ export const clientInputSchema = z.object({
   contactName: nullableText(120),
   contactRole: nullableText(60),
   contactAddress: nullableText(200),
+  extra: z
+    .record(z.string().max(60), z.union([z.string().max(1000), z.boolean()]))
+    .default({}),
 });
 
 export const clientContactInputSchema = z.object({
@@ -207,6 +210,13 @@ export const visitReportStateSchema = z.object({
       meteo: reportText(120),
       acces: reportText(300),
       objet: reportText(5000),
+      instNature: reportText(120),
+      instService: reportText(200),
+      instSiret: reportText(40),
+      instRefNom: reportText(120),
+      instRefFonction: reportText(120),
+      instRefTel: reportText(60),
+      instRefMail: reportText(190),
     })
     .prefault({}),
   zones: z

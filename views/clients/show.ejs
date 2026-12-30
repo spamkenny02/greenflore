@@ -1,5 +1,40 @@
 <%- include('../partials/head') %>
 
+<%
+  const EXTRA_LABELS = {
+    part_civilite: 'Civilité', part_contact_pref: 'Mode de contact préféré',
+    part_tel2: 'Téléphone secondaire', part_logement: 'Type de logement',
+    part_surface: 'Surface à entretenir (m²)', part_lieu_diff: 'Intervention à une autre adresse',
+    part_lieu_adresse: "Adresse d'intervention", part_acces: 'Code d’accès / consignes',
+    copro_nom: 'Nom de la résidence', copro_surface_verte: "Surface d'espaces verts (m²)",
+    copro_acces: 'Accès / digicode / consignes', syndic_type: 'Type de syndic',
+    syndic_cabinet: 'Cabinet / nom du syndic', syndic_gestionnaire: 'Gestionnaire de la copropriété',
+    syndic_tel: 'Téléphone du syndic', syndic_email: 'E-mail du syndic',
+    syndic_email_fact: 'E-mail de facturation', copro_ag: 'Prochaine assemblée générale',
+    cs_nom: 'Président(e) du conseil syndical', cs_tel: 'Téléphone du conseil syndical',
+    cs_email: 'E-mail du conseil syndical', contrat_annuel: "Contrat d'entretien à l'année",
+    ent_raison: 'Raison sociale', ent_enseigne: 'Nom commercial / enseigne',
+    ent_forme: 'Forme juridique', ent_siren: 'SIREN', ent_siret: 'SIRET du siège',
+    ent_tva: 'N° de TVA intracommunautaire', ent_naf: 'Code NAF / APE',
+    ent_effectif: 'Effectif', ent_site: 'Site internet',
+    ent_site_diff: 'Site d’intervention différent', ent_site_adresse: 'Adresse du site à entretenir',
+    ent_ctc_fonction: 'Fonction du contact principal', ent_fact_email: 'E-mail de facturation',
+    ent_fact_contact: 'Service / contact comptabilité', ent_paiement: 'Mode de règlement',
+    ent_delai: 'Délai de paiement', ent_bon: 'Bon de commande obligatoire',
+    inst_nom: "Nom de l'organisme", inst_type: 'Nature', inst_service: 'Service / direction',
+    inst_siret: 'SIRET', inst_ape: 'Code APE', inst_ref_fonction: 'Fonction du référent',
+    inst_marche: 'N° de marché / accord-cadre', inst_engagement: "N° d'engagement / bon de commande",
+    inst_chorus: 'Facturation via Chorus Pro', inst_code_service: 'Code service exécutant',
+    inst_signataire: 'Ordonnateur / signataire', inst_fact_email: 'E-mail de facturation',
+    inst_delai: 'Délai global de paiement',
+  };
+  let extra = {};
+  try { extra = JSON.parse(client.extra || '{}') || {}; } catch (e) { extra = {}; }
+  const extraEntries = Object.entries(extra).filter(([k, v]) =>
+    EXTRA_LABELS[k] && v !== '' && v !== false && v !== null && v !== undefined,
+  );
+%>
+
 <header class="page-head">
   <div>
     <p class="eyebrow">Fiche client · #<%= client.id %><%= client.reference ? ` · N° ${client.reference}` : '' %></p>
@@ -114,6 +149,23 @@
     <% } %>
   </aside>
 </div>
+
+<% if (extraEntries.length > 0) { %>
+  <section class="panel">
+    <div class="panel__head panel__head--tight">
+      <div>
+        <h2>Informations · <%= kindMeta[client.kind].label %></h2>
+        <p>Champs spécifiques au type de client.</p>
+      </div>
+      <% if (canEdit) { %><a class="btn btn--ghost btn--sm" href="/clients/<%= client.id %>/edit">Modifier</a><% } %>
+    </div>
+    <dl class="detail-list">
+      <% for (const [key, value] of extraEntries) { %>
+        <div><dt><%= EXTRA_LABELS[key] || key %></dt><dd><%= typeof value === 'boolean' ? (value ? 'Oui' : 'Non') : value %></dd></div>
+      <% } %>
+    </dl>
+  </section>
+<% } %>
 
 <section class="panel" id="contacts">
   <div class="panel__head">
