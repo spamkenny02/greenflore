@@ -177,6 +177,13 @@ export function adminRouter(ctx: AppContext): Router {
     });
   };
 
+  router.get('/admin/employees', (_req: Request, res: Response) => {
+    res.render('admin/employees', {
+      title: 'Collaborateurs',
+      active: 'employees',
+    });
+  });
+
   router.get('/admin/employees/new', (_req: Request, res: Response) => {
     renderEmployeeForm(res, {
       mode: 'new',
@@ -190,7 +197,7 @@ export function adminRouter(ctx: AppContext): Router {
     const employee = id ? ctx.employees.get(id) : null;
     if (!employee) {
       setFlash(req, 'error', 'Collaborateur introuvable.');
-      res.redirect('/admin#equipe');
+      res.redirect('/admin/employees');
       return;
     }
 
@@ -217,7 +224,7 @@ export function adminRouter(ctx: AppContext): Router {
     const employee = ctx.employees.create(parsed.input);
     ctx.audit.log(actor(req), 'admin.employee.create', `salarié #${employee.id} · ${employee.name}`);
     setFlash(req, 'success', `Collaborateur « ${employee.name} » ajouté.`);
-    res.redirect('/admin#equipe');
+    res.redirect('/admin/employees');
   });
 
   router.post('/admin/employees/:id', (req: Request, res: Response) => {
@@ -225,7 +232,7 @@ export function adminRouter(ctx: AppContext): Router {
     const employee = id ? ctx.employees.get(id) : null;
     if (!employee) {
       setFlash(req, 'error', 'Collaborateur introuvable.');
-      res.redirect('/admin#equipe');
+      res.redirect('/admin/employees');
       return;
     }
 
@@ -248,13 +255,13 @@ export function adminRouter(ctx: AppContext): Router {
     const updated = ctx.employees.update(employee.id, parsed.input);
     if (!updated) {
       setFlash(req, 'error', 'Collaborateur introuvable.');
-      res.redirect('/admin#equipe');
+      res.redirect('/admin/employees');
       return;
     }
 
     ctx.audit.log(actor(req), 'admin.employee.update', `salarié #${updated.id} · ${updated.name}`);
     setFlash(req, 'success', `Collaborateur « ${updated.name} » mis à jour.`);
-    res.redirect('/admin#equipe');
+    res.redirect('/admin/employees');
   });
 
   router.post('/admin/employees/:id/delete', (req: Request, res: Response) => {
@@ -262,14 +269,14 @@ export function adminRouter(ctx: AppContext): Router {
     const employee = id ? ctx.employees.get(id) : null;
     if (!employee) {
       setFlash(req, 'error', 'Collaborateur introuvable.');
-      res.redirect('/admin#equipe');
+      res.redirect('/admin/employees');
       return;
     }
 
     ctx.employees.delete(employee.id);
     ctx.audit.log(actor(req), 'admin.employee.delete', `salarié #${employee.id} · ${employee.name}`);
     setFlash(req, 'success', `Collaborateur « ${employee.name} » supprimé.`);
-    res.redirect('/admin#equipe');
+    res.redirect('/admin/employees');
   });
 
   router.post('/admin/vehicles', (req: Request, res: Response) => {
@@ -347,7 +354,7 @@ export function adminRouter(ctx: AppContext): Router {
     const employee = id ? ctx.employees.get(id) : null;
     if (!employee) {
       setFlash(req, 'error', 'Collaborateur introuvable.');
-      res.redirect('/admin#equipe');
+      res.redirect('/admin/employees');
       return;
     }
 

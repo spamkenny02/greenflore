@@ -338,7 +338,7 @@ L'adresse d'intervention se préremplit quand on choisit un client dans l'auto-c
 
 ## Administration
 
-Le menu **Administration** édite la fiche d'intervention sans toucher au code :
+Le menu **Collaborateurs** (visible uniquement pour les administrateurs, `/admin/employees`) liste l'équipe avec un accès direct à la **fiche de chaque collaborateur** et à ses **droits** (permis, e-mails pro/perso, responsable, compte lié, programmation, bon, envoi client, conduite). Le menu **Administration** édite la fiche d'intervention sans toucher au code :
 
 - ajouter, renommer, réordonner ou supprimer les **cases du détail** ;
 - créer des **rubriques personnalisées** et y ajouter des champs (case à cocher, texte court, texte long, nombre, date, heure) ;
@@ -583,7 +583,7 @@ Cette section est destinée à un nouveau développeur ou à un LLM reprenant le
 - `dashboard.ts` : `GET /`
 - `clients.ts` : `GET /clients`, `/new`, `/:id`, `/:id/edit`, `GET /clients/export.xlsx`, `GET/POST /clients/import`, `GET /clients/import/:token`, `POST /clients/import/:token(/cancel)`, `POST /clients`, `/clients/:id`, `/clients/:id/contacts`, `/clients/:id/contacts/:contactId/(primary|delete)`, `/clients/merge`, `/clients/delete-selection`, `/clients/:id/merge`, `/clients/:id/delete`
 - `planning.ts` : `GET /planning`, `GET /planning.ics`, `POST /planning/blocks`, `/planning/blocks/:id`, `/planning/blocks/:id/delete`, `/planning/vacations`, `GET /interventions`, `/interventions/new`, `/interventions/:id`, `/interventions/:id/edit`, `/interventions/:id/export.ics`, `POST /interventions`, `/interventions/:id`, `/interventions/:id/(status|move|resize|billing|send|delete|checklist)`, `POST /interventions/:id/photos` (multer), `GET /interventions/:id/photos/:photoId`, `POST /interventions/:id/photos/:photoId/delete`
-- `admin.ts` : `GET/POST /admin`, `POST /admin/reset`, `POST /admin/users`, `/admin/users/:id(/delete)`, `GET /admin/employees/new`, `/admin/employees/:id/edit`, `POST /admin/employees`, `/admin/employees/:id(/delete|/mail)`, `POST /admin/vehicles`, `/admin/vehicles/:id(/delete)`
+- `admin.ts` : `GET/POST /admin`, `POST /admin/reset`, `POST /admin/users`, `/admin/users/:id(/delete)`, `GET /admin/employees` (page dédiée « Collaborateurs »), `GET /admin/employees/new`, `/admin/employees/:id/edit`, `POST /admin/employees`, `/admin/employees/:id(/delete|/mail)`, `POST /admin/vehicles`, `/admin/vehicles/:id(/delete)`
 
 ## 5. Détails d'implémentation à ne pas perdre
 

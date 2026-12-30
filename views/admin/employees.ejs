@@ -1,0 +1,88 @@
+<%- include('../partials/head') %>
+
+<header class="page-head">
+  <div>
+    <p class="eyebrow">Administration · Équipe</p>
+    <h1>Collaborateurs</h1>
+    <p class="page-sub">Fiches collaborateurs, permis, comptes liés et droits d'intervention.</p>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn--ghost" href="/admin">Administration</a>
+    <a class="btn btn--primary" href="/admin/employees/new"><span aria-hidden="true">+</span> Nouveau collaborateur</a>
+  </div>
+</header>
+
+<div class="stats-grid">
+  <div class="stat">
+    <span class="stat__label">Collaborateurs</span>
+    <strong class="stat__value"><%= employees.length %></strong>
+  </div>
+  <div class="stat">
+    <span class="stat__label">Actifs</span>
+    <strong class="stat__value"><%= employees.filter((e) => e.active).length %></strong>
+  </div>
+  <div class="stat">
+    <span class="stat__label">Comptes liés</span>
+    <strong class="stat__value"><%= employees.filter((e) => e.user_id).length %></strong>
+  </div>
+  <div class="stat">
+    <span class="stat__label">Autorisés à conduire</span>
+    <strong class="stat__value"><%= employees.filter((e) => e.can_drive).length %></strong>
+  </div>
+</div>
+
+<section class="panel">
+  <div class="panel__head">
+    <div>
+      <h2>Équipe &amp; droits</h2>
+      <p>Ouvre une fiche pour modifier l'identité, les permis, les e-mails, le responsable ou les droits.</p>
+    </div>
+    <span class="badge badge--neutral"><%= employees.length %></span>
+  </div>
+
+  <% if (employees.length === 0) { %>
+    <div class="empty empty--compact"><p>Aucun collaborateur enregistré.</p></div>
+  <% } else { %>
+    <div class="employee-list">
+      <% for (const employee of employees) { %>
+        <div class="employee-row">
+          <i class="week-legend__dot week-event--tone-<%= employee.tone %>" aria-hidden="true"></i>
+          <div class="employee-row__main">
+            <strong><a class="link" href="/admin/employees/<%= employee.id %>/edit"><%= employee.name %></a></strong>
+            <small>
+              <%= employeeFunctionMeta[employee.function] ?? employee.function %><%= employee.function === 'autre' && employee.function_other ? ' (' + employee.function_other + ')' : '' %>
+              <% if (employee.manager_name) { %> · responsable : <%= employee.manager_name %><% } %>
+              <% if (employee.user_username) { %> · compte : <%= employee.user_username %><% } %>
+              <% if (employee.license_categories.length > 0) { %> · permis <%= employee.license_categories.join(' / ') %><% } %>
+              <% if (employee.license_number) { %> · n° <%= employee.license_number %><% } %>
+            </small>
+            <% if (employee.email_pro || employee.email_personal) { %>
+              <small>
+                <% if (employee.email_pro) { %>Pro : <%= employee.email_pro %><% } %>
+                <% if (employee.email_pro && employee.email_personal) { %> · <% } %>
+                <% if (employee.email_personal) { %>Perso : <%= employee.email_personal %><% } %>
+              </small>
+            <% } %>
+            <small class="employee-row__badges">
+              <span class="badge badge--<%= employee.active ? 'lime' : 'neutral' %>"><%= employee.active ? 'Actif' : 'Inactif' %></span>
+              <% if (employee.can_schedule) { %><span class="badge badge--lime">Programme</span><% } %>
+              <% if (employee.can_fill_report) { %><span class="badge badge--lime">Remplit un bon</span><% } %>
+              <% if (employee.can_send_client_email) { %><span class="badge badge--lime">Envoi client</span><% } %>
+              <% if (employee.can_drive) { %><span class="badge badge--lime">Conduit</span><% } %>
+              <% if (!employee.user_username) { %><span class="badge badge--neutral">Sans compte</span><% } %>
+            </small>
+          </div>
+          <div class="employee-row__actions">
+            <a class="btn btn--ghost btn--xs" href="/admin/employees/<%= employee.id %>/edit">Fiche &amp; droits</a>
+            <form method="post" action="/admin/employees/<%= employee.id %>/delete" data-confirm="Supprimer ce collaborateur ? Les interventions existantes gardent son nom.">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+              <button class="btn btn--danger btn--xs" type="submit">Supprimer</button>
+            </form>
+          </div>
+        </div>
+      <% } %>
+    </div>
+  <% } %>
+</section>
+
+<%- include('../partials/foot') %>

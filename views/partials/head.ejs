@@ -72,6 +72,15 @@
           </a>
         <% } %>
         <% if (isAdmin) { %>
+          <a class="nav__item <%= currentActive === 'employees' ? 'is-active' : '' %>" href="/admin/employees" aria-label="Collaborateurs">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+              <circle cx="9" cy="8" r="3"/>
+              <path d="M3 19c.5-3 2.5-4.8 6-4.8s5.5 1.8 6 4.8"/>
+              <circle cx="17" cy="9" r="2.4"/>
+              <path d="M15 14.5c2.2.2 3.7 1.6 4.2 4.5"/>
+            </svg>
+            <span>Collaborateurs</span>
+          </a>
           <a class="nav__item <%= currentActive === 'admin' ? 'is-active' : '' %>" href="/admin" aria-label="Administration">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
               <path d="M4 7h10M18 7h2M4 17h2M10 17h10"/>
