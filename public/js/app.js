@@ -500,9 +500,12 @@
         setVisible(el, el.dataset.showKinds.split(',').includes(kind));
       }
 
-      // Sous-questionnaires conditionnels (adresse du chantier, contrat annuel…).
+      // Sous-questionnaires conditionnels (adresse du chantier, contrat annuel…) :
+      // on cherche le bloc dans la section du toggle, pas dans tout le formulaire,
+      // afin que chaque type de client ouvre son propre encart.
       for (const toggle of form.querySelectorAll('[data-conditional-toggle]')) {
-        const target = form.querySelector(`[data-conditional="${toggle.dataset.conditionalToggle}"]`);
+        const scope = toggle.closest('section') || form;
+        const target = scope.querySelector(`[data-conditional="${toggle.dataset.conditionalToggle}"]`);
         if (target) setVisible(target, toggle.checked);
       }
     };
