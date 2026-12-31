@@ -183,7 +183,7 @@
       <p>Adresse complète et consignes d'accès au site.</p>
     </div>
     <div class="form-grid">
-      <%- df('Adresse complète', 'address', 'text', 'N°, rue, code postal, ville — suggestions automatiques', true, 'data-address-autocomplete autocomplete="off"') %>
+      <%- df('Adresse de la copropriété', 'address', 'text', 'N°, rue, code postal, ville — suggestions automatiques', true, 'data-address-autocomplete autocomplete="off"') %>
       <%- xf('Accès / digicode / consignes', 'copro_acces', 'text', '', true) %>
     </div>
   </section>
@@ -371,6 +371,7 @@
       <label class="field">
         <span class="field__label">Adresse du contact</span>
         <input type="text" name="contact_address" value="<%= values.contactAddress %>" maxlength="200" placeholder="Sur place, ailleurs, en Suisse…" data-address-autocomplete autocomplete="off">
+        <span class="field__hint">Autocomplétion BAN si c'est une adresse postale ; saisie manuelle sinon.</span>
         <% if (errors.contactAddress) { %><span class="field__error"><%= errors.contactAddress %></span><% } %>
       </label>
       <%- df('E-mail', 'email', 'email', 'client@exemple.fr') %>
