@@ -111,6 +111,12 @@ export const CLIENT_FORM_FIELDS: Record<ClientKind, ClientFormFieldDef[]> = {
     { name: 'extra_inst_ref_tel', label: 'Téléphone du référent', group: 'Référent du service' },
     { name: 'extra_inst_ref_mail', label: 'E-mail du référent', group: 'Référent du service' },
     { name: 'extra_inst_fact_email', label: 'E-mail de facturation', group: 'Facturation' },
+    { name: 'contract_number', label: 'N° de contrat', group: 'Contrat annuel' },
+    { name: 'visits_per_year', label: "Nombre d'interventions par an", group: 'Contrat annuel' },
+    { name: 'contract_started_on', label: 'Date initiale du contrat', group: 'Contrat annuel' },
+    { name: 'contract_review_on', label: 'Date de révision du contrat', group: 'Contrat annuel' },
+    { name: 'monthly_amount', label: 'Montant mensuel HT (€)', group: 'Contrat annuel' },
+    { name: 'annual_amount', label: 'Montant annuel HT (€)', group: 'Contrat annuel' },
   ],
 };
 

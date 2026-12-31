@@ -384,7 +384,23 @@
     }) %>
   </section>
 
-  <section class="form-section" data-show-kinds="copropriete,institution">
+  <section class="form-section client-type-fields client-identity-box" data-kind="institution">
+    <div class="form-section__head">
+      <h2>Contrat d'entretien</h2>
+      <p>Informations contractuelles si l'organisme dispose d'un contrat annuel.</p>
+    </div>
+    <%- xc("Contrat d'entretien à l'année", 'contrat_annuel', 'Coche pour renseigner les informations du contrat.', 'data-conditional-toggle="extra_contrat_annuel"') %>
+    <div class="form-grid" data-conditional="extra_contrat_annuel" hidden>
+      <%- df('N° de contrat', 'contract_number') %>
+      <%- df("Nombre d'interventions par an", 'visits_per_year', 'number', '', false, 'inputmode="numeric" step="1"') %>
+      <%- df('Date initiale du contrat', 'contract_started_on', 'date') %>
+      <%- df('Date de révision du contrat', 'contract_review_on', 'date') %>
+      <%- df('Montant mensuel HT (€)', 'monthly_amount', 'number', '', false, 'inputmode="decimal" step="0.01"') %>
+      <%- df('Montant annuel HT (€)', 'annual_amount', 'number', '', false, 'inputmode="decimal" step="0.01"') %>
+    </div>
+  </section>
+
+  <section class="form-section" data-show-kinds="copropriete">
     <div class="form-section__head">
       <h2>Contrat</h2>
       <p>Références, montants et dates issus du dossier client.</p>
