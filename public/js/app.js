@@ -717,6 +717,31 @@
   // Agenda semaine (positionnement + glisser-déposer)
   // -------------------------------------------------------------------------
 
+  function initInterventionForm(form) {
+    setupClientAutocomplete(form);
+    setupSignatures(form);
+
+    form.querySelectorAll('[data-other-worker-toggle]').forEach((toggle) => {
+      const input = toggle.closest('.field')?.querySelector('[data-other-worker-input]');
+      if (!input) return;
+      toggle.addEventListener('change', () => {
+        input.hidden = !toggle.checked;
+        if (toggle.checked) input.focus();
+      });
+    });
+
+    const responsible = form.querySelector('[data-responsible-select]');
+    const newEmployee = form.querySelector('[data-new-employee-input]');
+    if (responsible && newEmployee) {
+      const sync = () => {
+        newEmployee.hidden = responsible.value !== '__new__';
+        if (!newEmployee.hidden) newEmployee.focus();
+      };
+      responsible.addEventListener('change', sync);
+      sync();
+    }
+  }
+
   function setupWeekAgenda() {
     document.querySelectorAll('[data-week-grid]').forEach((grid) => {
       const firstHour = grid.querySelector('.week-grid__hour');
@@ -755,8 +780,57 @@
         return;
       }
 
-      // Clic sur une plage vide : ouvre le formulaire d'intervention
-      // prérempli avec le jour, l'heure au quart d'heure et 1 h de durée.
+      // Clic / tap sur une plage vide : petite fenêtre accolée avec
+      // « Modifier » (formulaire initial) et « Bon d'intervention ».
+      const popover = document.querySelector('[data-slot-popover]');
+      const dialog = document.querySelector('[data-intervention-dialog]');
+      const dialogBody = dialog?.querySelector('[data-intervention-dialog-body]');
+      const dialogTitle = dialog?.querySelector('[data-intervention-dialog-title]');
+      const popoverTime = popover?.querySelector('[data-slot-popover-time]');
+      let selectedAt = '';
+
+      const closePopover = () => {
+        if (popover) popover.hidden = true;
+      };
+
+      const openInterventionModal = async (view) => {
+        if (!dialog || !dialogBody || !selectedAt) return;
+        closePopover();
+        dialogTitle.textContent = view === 'bon' ? "Bon d'intervention" : 'Nouvelle intervention';
+        dialogBody.innerHTML = '<p class="hint">Chargement…</p>';
+        try {
+          const url = `/interventions/new?modal=1&view=${encodeURIComponent(view)}&at=${encodeURIComponent(selectedAt)}&duration=60`;
+          const response = await fetch(url);
+          if (!response.ok) throw new Error('load failed');
+          dialogBody.innerHTML = await response.text();
+          const form = dialogBody.querySelector('form');
+          if (form) initInterventionForm(form);
+          if (!dialog.open) dialog.showModal();
+        } catch {
+          dialogBody.innerHTML =
+            '<p class="field__error">Impossible d’ouvrir le formulaire. Réessaie.</p>';
+        }
+      };
+
+      popover?.querySelector('[data-slot-popover-close]')?.addEventListener('click', closePopover);
+      popover?.querySelectorAll('[data-slot-popover-action]').forEach((button) => {
+        button.addEventListener('click', () => openInterventionModal(button.dataset.slotPopoverAction));
+      });
+      dialog?.querySelector('[data-intervention-dialog-close]')?.addEventListener('click', () => dialog.close());
+      dialog?.addEventListener('click', (event) => {
+        if (event.target === dialog) dialog.close();
+      });
+      document.addEventListener('pointerdown', (event) => {
+        if (
+          popover &&
+          !popover.hidden &&
+          !popover.contains(event.target) &&
+          !event.target.closest('[data-day-column]')
+        ) {
+          closePopover();
+        }
+      });
+
       for (const column of grid.querySelectorAll('[data-day-column]')) {
         column.classList.add('is-creatable');
         column.addEventListener('click', (event) => {
@@ -768,9 +842,20 @@
             startHour * 60,
             Math.min(endHour * 60 - 60, rawMinutes),
           );
-          const time = `${String(Math.floor(startMinutes / 60)).padStart(2, '0')}:${String(startMinutes % 60).padStart(2, '0')}`;
-          const at = `${column.dataset.date}T${time}`;
-          window.location.href = `/interventions/new?at=${encodeURIComponent(at)}&duration=60`;
+          const fmt = (mins) =>
+            `${String(Math.floor(mins / 60)).padStart(2, '0')}:${String(mins % 60).padStart(2, '0')}`;
+          const time = fmt(startMinutes);
+          selectedAt = `${column.dataset.date}T${time}`;
+          if (popoverTime) {
+            popoverTime.textContent = `${time} – ${fmt(startMinutes + 60)} · 1 h`;
+          }
+          if (popover) {
+            popover.hidden = false;
+            const width = popover.offsetWidth || 240;
+            const height = popover.offsetHeight || 110;
+            popover.style.left = `${Math.min(window.innerWidth - width - 12, Math.max(12, event.clientX + 14))}px`;
+            popover.style.top = `${Math.min(window.innerHeight - height - 12, Math.max(12, event.clientY - 24))}px`;
+          }
         });
       }
 
@@ -1063,20 +1148,8 @@
       button.addEventListener('click', () => window.print());
     });
 
-    document.querySelectorAll('[data-other-worker-toggle]').forEach((toggle) => {
-      const input = toggle.closest('.field')?.querySelector('[data-other-worker-input]');
-      if (!input) return;
-      toggle.addEventListener('change', () => {
-        input.hidden = !toggle.checked;
-        if (toggle.checked) input.focus();
-      });
-    });
-
     const form = document.querySelector('[data-intervention-form]');
-    if (form) {
-      setupClientAutocomplete(form);
-      setupSignatures(form);
-    }
+    if (form) initInterventionForm(form);
 
     setupClientSelection();
     setupClientTypeSelector();

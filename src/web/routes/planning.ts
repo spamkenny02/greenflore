@@ -165,10 +165,12 @@ function renderInterventionForm(
     values: InterventionFormValues;
     errors?: Record<string, string>;
     status?: number;
+    partial?: 'modal-initial' | 'form-body';
   },
 ): void {
   const clients = ctx.clients.list();
-  res.status(options.status ?? 200).render('interventions/form', {
+  const view = options.partial ? `interventions/${options.partial}` : 'interventions/form';
+  res.status(options.status ?? 200).render(view, {
     title:
       options.mode === 'new'
         ? 'Nouvelle intervention'
@@ -206,6 +208,16 @@ function prepareBody(ctx: AppContext, raw: Record<string, unknown>): Record<stri
   // Repli sans JavaScript : select caché dans <noscript>, ou nom saisi à la main.
   if (!parseId(body.client_id) && body.client_id_fallback) {
     body.client_id = body.client_id_fallback;
+  }
+  // Nouvelle personne saisie directement depuis le planning (responsable).
+  if (body.assigned_employee_id === '__new__' && typeof body.new_employee_name === 'string') {
+    const name = body.new_employee_name.trim();
+    if (name) {
+      body.assigned_employee_id = '';
+      const existing = typeof body.workers === 'string' ? body.workers.trim() : '';
+      body.workers = existing ? `${existing}, ${name}` : name;
+      body.responsible_name = name;
+    }
   }
   if (!parseId(body.client_id) && typeof body.client_search === 'string') {
     const search = body.client_search.trim().toLowerCase();
@@ -626,10 +638,19 @@ export function planningRouter(ctx: AppContext): Router {
         .join(' ');
     }
 
+    const modal = queryText(req, 'modal') === '1';
+    const view = queryText(req, 'view');
+    const partial = modal
+      ? view === 'bon'
+        ? 'form-body'
+        : 'modal-initial'
+      : undefined;
+
     renderInterventionForm(res, ctx, {
       mode: 'new',
       intervention: null,
       values,
+      partial,
     });
   });
 

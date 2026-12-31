@@ -338,4 +338,25 @@
   </form>
 </dialog>
 
+<% if (canEdit) { %>
+  <div class="slot-popover" data-slot-popover hidden>
+    <div class="slot-popover__head">
+      <strong data-slot-popover-time>Plage horaire</strong>
+      <button type="button" class="icon-btn" data-slot-popover-close aria-label="Fermer">×</button>
+    </div>
+    <div class="slot-popover__actions">
+      <button type="button" class="btn btn--ghost btn--sm" data-slot-popover-action="initial">✎ Modifier</button>
+      <button type="button" class="btn btn--primary btn--sm" data-slot-popover-action="bon">📄 Bon d'intervention</button>
+    </div>
+  </div>
+
+  <dialog class="intervention-dialog" data-intervention-dialog>
+    <div class="intervention-dialog__head">
+      <strong data-intervention-dialog-title>Nouvelle intervention</strong>
+      <button type="button" class="icon-btn" data-intervention-dialog-close aria-label="Fermer">×</button>
+    </div>
+    <div class="intervention-dialog__body" data-intervention-dialog-body></div>
+  </dialog>
+<% } %>
+
 <%- include('../partials/foot') %>

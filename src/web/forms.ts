@@ -481,7 +481,7 @@ export function emptyInterventionForm(defaults: {
   return {
     clientId: '',
     clientSearch: '',
-    title: '',
+    title: "Intervention d'entretien",
     scheduledAt: defaults.scheduledAt,
     durationMin: String(defaults.durationMin),
     phase: 'premier',

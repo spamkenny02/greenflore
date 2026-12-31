@@ -1,0 +1,117 @@
+<form
+  method="post"
+  action="<%= action %>"
+  class="intervention-modal__form"
+  data-intervention-form
+  data-clients="<%= JSON.stringify(clientsData) %>"
+>
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+  <% if (clients.length === 0) { %>
+    <div class="alert alert--warning">
+      Aucun client dans le fichier. <a class="link" href="/clients/new" target="_blank" rel="noopener">Créer un client</a> puis reviens ici.
+    </div>
+  <% } %>
+
+  <div class="form-grid">
+    <div class="field field--span2">
+      <div class="field__label-row">
+        <label class="field__label" for="client_search">Client <span class="req">*</span></label>
+        <a class="link link--sm" href="/clients/new" target="_blank" rel="noopener">+ Nouveau client</a>
+      </div>
+      <div class="autocomplete" data-autocomplete>
+        <input
+          type="text"
+          id="client_search"
+          name="client_search"
+          value="<%= values.clientSearch %>"
+          placeholder="Commence à taper un nom…"
+          autocomplete="off"
+          role="combobox"
+          aria-autocomplete="list"
+          aria-expanded="false"
+          aria-controls="client-options"
+          required
+        >
+        <input type="hidden" name="client_id" value="<%= values.clientId %>" data-client-id>
+        <ul class="autocomplete__list" id="client-options" role="listbox" data-autocomplete-list hidden></ul>
+      </div>
+      <div class="client-summary" data-client-summary></div>
+      <noscript>
+        <select name="client_id_fallback" aria-label="Choisir un client">
+          <option value="">— Choisir un client —</option>
+          <% for (const client of clients) { %>
+            <option value="<%= client.id %>"><%= client.display_name || client.name %><%= client.city ? ` · ${client.city}` : '' %></option>
+          <% } %>
+        </select>
+      </noscript>
+      <% if (errors.clientId) { %><span class="field__error"><%= errors.clientId %></span><% } %>
+    </div>
+
+    <div class="field field--span2">
+      <div class="field__label-row">
+        <label class="field__label" for="assigned_employee_id">Responsable</label>
+        <span class="field__hint">Choisir un collaborateur ou écrire une nouvelle personne</span>
+      </div>
+      <select name="assigned_employee_id" id="assigned_employee_id" data-responsible-select>
+        <option value="">Non assigné</option>
+        <% for (const employee of employees) { %>
+          <option value="<%= employee.id %>" <%= values.assignedEmployeeId === String(employee.id) ? 'selected' : '' %>>
+            <%= employee.name %><%= employee.active ? '' : ' (inactif)' %>
+          </option>
+        <% } %>
+        <option value="__new__">+ Nouvelle personne…</option>
+      </select>
+      <input
+        type="text"
+        name="new_employee_name"
+        data-new-employee-input
+        value=""
+        maxlength="120"
+        placeholder="Nom de la nouvelle personne"
+        hidden
+      >
+    </div>
+
+    <label class="field field--span2">
+      <span class="field__label">Intitulé <span class="req">*</span></span>
+      <input type="text" name="title" value="<%= values.title %>" maxlength="120" required placeholder="Intervention d'entretien">
+      <% if (errors.title) { %><span class="field__error"><%= errors.title %></span><% } %>
+    </label>
+
+    <label class="field">
+      <span class="field__label">Durée <span class="req">*</span></span>
+      <select name="duration_min" required>
+        <% const DURATIONS = { 15: '15 mn', 30: '30 mn', 45: '45 mn', 60: '1 h', 90: '1 h30', 120: '2 h' }; %>
+        <% for (const minutes of [15, 30, 45, 60, 90, 120]) { %>
+          <option value="<%= minutes %>" <%= values.durationMin === String(minutes) ? 'selected' : '' %>><%= DURATIONS[minutes] %></option>
+        <% } %>
+      </select>
+      <% if (errors.durationMin) { %><span class="field__error"><%= errors.durationMin %></span><% } %>
+    </label>
+
+    <label class="field">
+      <span class="field__label">Date et heure <span class="req">*</span></span>
+      <input type="datetime-local" name="scheduled_at" value="<%= values.scheduledAt %>" min="1970-01-01T00:00" step="900" required>
+      <span class="field__hint">Quarts d'heure : 00 / 15 / 30 / 45</span>
+      <% if (errors.scheduledAt) { %><span class="field__error"><%= errors.scheduledAt %></span><% } %>
+    </label>
+
+    <label class="field field--span2">
+      <span class="field__label">Objectif de travail</span>
+      <input type="text" name="objective" value="<%= values.objective %>" list="objective-suggestions" maxlength="300" placeholder="Taille de haie, tonte, entretien…">
+      <datalist id="objective-suggestions">
+        <option value="Achat de matériaux"></option>
+        <option value="Déchetterie"></option>
+        <option value="Entretien de décembre"></option>
+        <option value="Taille de haie"></option>
+        <option value="Plantation de 5 thuya"></option>
+      </datalist>
+      <% if (errors.objective) { %><span class="field__error"><%= errors.objective %></span><% } %>
+    </label>
+  </div>
+
+  <div class="form-actions">
+    <button class="btn btn--primary" type="submit">Enregistrer l'intervention</button>
+  </div>
+</form>

@@ -2524,3 +2524,62 @@ select { cursor: pointer; }
   .contact-card__row--name,
   .contact-card__row--coords { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Fenêtre accolée à une plage du planning + fenêtre volante d'intervention */
+.slot-popover {
+  position: fixed;
+  z-index: 60;
+  width: min(270px, calc(100vw - 24px));
+  padding: 12px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--panel);
+  box-shadow: 0 14px 40px rgba(22, 41, 27, 0.18);
+}
+.slot-popover__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+  font-size: 13px;
+  color: var(--text);
+}
+.slot-popover__actions { display: grid; gap: 8px; }
+
+.intervention-dialog {
+  width: min(760px, calc(100vw - 28px));
+  max-height: min(88vh, 900px);
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--bg-soft);
+  color: var(--text);
+  box-shadow: 0 24px 70px rgba(22, 41, 27, 0.28);
+  overflow: hidden;
+}
+.intervention-dialog::backdrop { background: rgba(10, 20, 12, 0.5); backdrop-filter: blur(2px); }
+.intervention-dialog__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+  font-size: 15px;
+}
+.intervention-dialog__body {
+  max-height: calc(88vh - 60px);
+  padding: 18px 20px 22px;
+  overflow: auto;
+}
+.intervention-modal__form .panel.form { box-shadow: none; }
+.field__label-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.link--sm { font-size: 12px; }
