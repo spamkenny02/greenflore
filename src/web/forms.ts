@@ -244,14 +244,15 @@ export function parseClientForm(
     extra,
   };
 
-  // Pour une entreprise, le nom du client est issu de la raison sociale
-  // (ou du nom Greenflore) : les champs « Nom du client » et « Société »
-  // ne sont pas saisis dans l'identité commune.
-  if (values.kind === 'entreprise' && !values.name) {
+  // Les champs « Nom du client » et « Société » ne sont plus saisis dans
+  // l'identité commune : le nom principal en base est déduit du champ métier
+  // du type choisi (raison sociale, nom de l'organisme, etc.).
+  if (!values.name && (values.kind === 'entreprise' || values.kind === 'institution')) {
+    const source = values.kind === 'entreprise' ? extra.ent_raison : extra.inst_nom;
     values.name =
-      (typeof extra.ent_raison === 'string' ? extra.ent_raison.trim() : '') ||
+      (typeof source === 'string' ? source.trim() : '') ||
       values.displayName ||
-      'Entreprise sans nom';
+      (values.kind === 'entreprise' ? 'Entreprise sans nom' : 'Institution sans nom');
   }
 
   const errors: Record<string, string> = {};
