@@ -94,8 +94,8 @@
     <div class="form-grid">
       <%- df('N° client', 'reference', 'text', 'Ex. 21') %>
       <%- df('Nom utilisé par Greenflore', 'display_name', 'text', 'C’est ce nom qui est affiché dans les listes et le planning.') %>
-      <%- df('Nom du client', 'name', 'text', '', false, 'autofocus data-hide-for="particulier,copropriete"') %>
-      <label class="field client-company-field" data-hide-for="particulier">
+      <%- df('Nom du client', 'name', 'text', '', false, 'autofocus data-hide-for="particulier,copropriete,entreprise"') %>
+      <label class="field client-company-field" data-hide-for="particulier,entreprise">
         <span class="field__label">Société</span>
         <input type="text" name="company" value="<%= values.company %>" maxlength="120" placeholder="Si différente du nom du client">
         <% if (errors.company) { %><span class="field__error"><%= errors.company %></span><% } %>

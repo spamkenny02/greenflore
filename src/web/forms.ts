@@ -244,6 +244,16 @@ export function parseClientForm(
     extra,
   };
 
+  // Pour une entreprise, le nom du client est issu de la raison sociale
+  // (ou du nom Greenflore) : les champs « Nom du client » et « Société »
+  // ne sont pas saisis dans l'identité commune.
+  if (values.kind === 'entreprise' && !values.name) {
+    values.name =
+      (typeof extra.ent_raison === 'string' ? extra.ent_raison.trim() : '') ||
+      values.displayName ||
+      'Entreprise sans nom';
+  }
+
   const errors: Record<string, string> = {};
 
   const visitsPerYear = values.visitsPerYear ? parseIntOrNull(values.visitsPerYear) : null;

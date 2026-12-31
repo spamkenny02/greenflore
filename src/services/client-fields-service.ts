@@ -70,7 +70,6 @@ export const CLIENT_FORM_FIELDS: Record<ClientKind, ClientFormFieldDef[]> = {
     { name: 'annual_amount', label: 'Montant annuel HT (€)', group: 'Contrat annuel' },
   ],
   entreprise: [
-    { name: 'name', label: 'Nom du client', group: 'Identité' },
     { name: 'extra_ent_raison', label: 'Raison sociale', group: 'Identité' },
     { name: 'address', label: 'Adresse du siège', group: 'Adresse' },
     { name: 'extra_ent_siren', label: 'SIREN', group: 'Identité' },
@@ -103,7 +102,7 @@ export function defaultClientRequiredConfig(): ClientRequiredConfig {
       'address',
     ],
     copropriete: ['name', 'address'],
-    entreprise: ['name', 'extra_ent_raison', 'address'],
+    entreprise: ['extra_ent_raison', 'address'],
     institution: ['name', 'extra_inst_nom', 'address'],
   };
 }
