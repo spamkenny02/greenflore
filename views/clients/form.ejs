@@ -46,6 +46,48 @@
   };
 
   const CIVILITES = ['M.', 'Mme', 'M. et Mme'];
+  const PHONE_FR = 'pattern="^(?:(?:\\+33|0)[1-9])(?:[ .-]?\\d{2}){4}$" title="Format France : 06 12 34 56 78 ou +33 6 12 34 56 78" placeholder="06 12 34 56 78" inputmode="tel"';
+
+  /** Carte de contact uniforme pour tous les types de client. */
+  const contactCard = (prefix, opts) => {
+    const f = (key) => `extra_${prefix}_${key}`;
+    const label = (key) => extraVal(`${prefix}_${key}`);
+    const render = (key, fieldLabel, type = 'text', ph = '', full = false, selOpts = [], extra = '') => {
+      const name = f(key);
+      const v = label(key);
+      let control;
+      if (type === 'select') {
+        const options = [...new Set([...selOpts, ...(v && !selOpts.includes(v) ? [v] : [])])];
+        control = `<select name="${name}" ${attrs(name)} ${extra}><option value="">Choisir…</option>${options.map((o) => `<option value="${o}" ${v === o ? 'selected' : ''}>${o}</option>`).join('')}</select>`;
+      } else {
+        control = `<input type="${type}" name="${name}" value="${v}" maxlength="${type === 'email' ? 190 : 40}" ${extra} ${ph} ${attrs(name)}>`;
+      }
+      return `<label class="${fieldClass(name, full)}"><span class="field__label">${fieldLabel}${reqMark(name)}</span>${control}${errHtml(name)}</label>`;
+    };
+    const addr = opts.withAddress
+      ? `<div class="contact-card__row">${render('adresse', 'Adresse', 'text', '', true, [], 'data-address-autocomplete autocomplete="off"')}</div>`
+      : '';
+    const remove = opts.removable
+      ? `<div class="form-actions"><button type="button" class="btn btn--danger btn--xs" data-contact-remove>Retirer ce contact</button></div>`
+      : '';
+    return `<div class="client-subform contact-card" ${opts.cardAttr || ''} ${opts.hidden ? 'hidden' : ''}>
+      <div class="client-subform__head">${opts.title}</div>
+      <div class="contact-card__row contact-card__row--name">
+        ${render('civilite', 'Civilité', 'select', '', false, CIVILITES, 'data-civility')}
+        ${render('nom', 'Nom')}
+        ${render('prenom', 'Prénom')}
+      </div>
+      <div class="contact-card__row">
+        ${render('fonction', 'Fonction', 'select', '', false, opts.functions)}
+      </div>
+      <div class="contact-card__row contact-card__row--coords">
+        ${render('tel', 'Téléphone', 'tel', '', false, [], PHONE_FR)}
+        ${render('mail', 'E-mail', 'email', '', false, [], 'placeholder="contact@exemple.fr"')}
+      </div>
+      ${addr}
+      ${remove}
+    </div>`;
+  };
   const CLIENT_TYPES = [
     { key: 'particulier', label: 'Particulier', desc: "Maison, appartement, jardin ou terrasse d'un client privé.", icon: '<circle cx="20" cy="13" r="6"/><path d="M7 35c1-8 6-12 13-12s12 4 13 12"/>' },
     { key: 'copropriete', label: 'Copropriété', desc: 'Résidence gérée par un syndic et un conseil syndical.', icon: '<path d="M6 35V9h16v26M22 35V17h12v18M3 35h34M11 15h6M11 21h6M11 27h6M27 23h4M27 29h4"/>' },
@@ -130,13 +172,7 @@
         <%- xc("L'intervention ne se déroule pas chez le client", 'part_lieu_diff', "Coche pour renseigner l'adresse du chantier et un contact sur place.", 'data-conditional-toggle="extra_part_lieu_diff"') %>
         <div class="form-grid" data-conditional="extra_part_lieu_diff" hidden>
           <%- xf('Adresse du chantier', 'part_chantier_adresse', 'text', 'N°, rue, code postal, ville — suggestions automatiques', true, [], 'data-address-autocomplete autocomplete="off"') %>
-          <div class="client-subform__head">Contact sur place</div>
-          <%- xf('Civilité', 'part_site_civilite', 'select', '', false, CIVILITES) %>
-          <%- xf('Fonction', 'part_site_fonction') %>
-          <%- xf('Nom', 'part_site_nom') %>
-          <%- xf('Prénom', 'part_site_prenom') %>
-          <%- xf('Téléphone', 'part_site_tel', 'tel') %>
-          <%- xf('E-mail', 'part_site_mail', 'email') %>
+          <%- contactCard('part_site', { title: 'Contact sur place', functions: ['Gardien', 'Résident', 'Responsable du site', 'Autre'] }) %>
         </div>
       </div>
 
@@ -217,20 +253,14 @@
 
     <div data-contact-group>
       <% for (let n = 1; n <= 6; n += 1) { %>
-        <div class="client-subform" data-contact-card="<%= n %>" <%= n > coproContactCount ? 'hidden' : '' %>>
-          <div class="client-subform__head">Contact <%= n %></div>
-          <div class="form-grid">
-            <%- xf('Civilité', `cs${n}_civilite`, 'select', '', false, ['M.', 'Mme', 'M. et Mme']) %>
-            <%- xf('Fonction', `cs${n}_fonction`, 'select', '', false, ['Président(e) du conseil syndical', 'Membre du conseil syndical']) %>
-            <%- xf('Nom', `cs${n}_nom`) %>
-            <%- xf('Prénom', `cs${n}_prenom`) %>
-            <%- xf('Téléphone', `cs${n}_tel`, 'tel') %>
-            <%- xf('Adresse', `cs${n}_adresse`, 'text', 'Suggestions automatiques', false, [], 'data-address-autocomplete autocomplete="off"') %>
-          </div>
-          <div class="form-actions">
-            <button type="button" class="btn btn--danger btn--xs" data-contact-remove>Retirer ce contact</button>
-          </div>
-        </div>
+        <%- contactCard(`cs${n}`, {
+          title: `Contact ${n}`,
+          functions: ['Président(e) du conseil syndical', 'Membre du conseil syndical'],
+          withAddress: true,
+          removable: true,
+          cardAttr: `data-contact-card="${n}"`,
+          hidden: n > coproContactCount,
+        }) %>
       <% } %>
     </div>
 
@@ -293,20 +323,14 @@
     </div>
     <div data-contact-group data-visible-count="<%= entContactCount %>">
       <% for (let n = 1; n <= 6; n += 1) { %>
-        <div class="client-subform" data-contact-card="<%= n %>" <%= n > entContactCount ? 'hidden' : '' %>>
-          <div class="client-subform__head">Contact <%= n %></div>
-          <div class="form-grid">
-            <%- xf('Civilité', `entc${n}_civilite`, 'select', '', false, ['M.', 'Mme', 'M. et Mme']) %>
-            <%- xf('Fonction', `entc${n}_fonction`, 'select', '', false, ['Direction', 'Administratif', 'Comptabilité', 'Technique']) %>
-            <%- xf('Nom', `entc${n}_nom`) %>
-            <%- xf('Prénom', `entc${n}_prenom`) %>
-            <%- xf('Téléphone', `entc${n}_tel`, 'tel') %>
-            <%- xf('Adresse', `entc${n}_adresse`, 'text', 'Suggestions automatiques', true, [], 'data-address-autocomplete autocomplete="off"') %>
-          </div>
-          <div class="form-actions">
-            <button type="button" class="btn btn--danger btn--xs" data-contact-remove>Retirer ce contact</button>
-          </div>
-        </div>
+        <%- contactCard(`entc${n}`, {
+          title: `Contact ${n}`,
+          functions: ['Direction', 'Administratif', 'Comptabilité', 'Technique'],
+          withAddress: true,
+          removable: true,
+          cardAttr: `data-contact-card="${n}"`,
+          hidden: n > entContactCount,
+        }) %>
       <% } %>
     </div>
     <button type="button" class="btn btn--ghost btn--sm" data-contact-add>+ Ajouter un contact</button>
@@ -320,13 +344,7 @@
     <%- xc("L'intervention ne se déroule pas chez le client", 'ent_site_diff', "Coche pour renseigner l'adresse du chantier et un contact sur place.", 'data-conditional-toggle="extra_ent_site_diff"') %>
     <div class="form-grid" data-conditional="extra_ent_site_diff" hidden>
       <%- xf('Adresse du chantier', 'ent_chantier_adresse', 'text', 'N°, rue, code postal, ville — suggestions automatiques', true, [], 'data-address-autocomplete autocomplete="off"') %>
-      <div class="client-subform__head">Contact sur place</div>
-      <%- xf('Civilité', 'ent_site_civilite', 'select', '', false, ['M.', 'Mme', 'M. et Mme']) %>
-      <%- xf('Fonction', 'ent_site_fonction') %>
-      <%- xf('Nom', 'ent_site_nom') %>
-      <%- xf('Prénom', 'ent_site_prenom') %>
-      <%- xf('Téléphone', 'ent_site_tel', 'tel') %>
-      <%- xf('E-mail', 'ent_site_mail', 'email') %>
+      <%- contactCard('ent_site', { title: 'Contact sur place', functions: ['Responsable du site', 'Gardien', 'Intendant', 'Autre'] }) %>
     </div>
   </section>
 
@@ -358,7 +376,6 @@
       <%- xf('Service / direction concerné', 'inst_service') %>
       <%- xf('SIRET', 'inst_siret', 'text', '14 chiffres') %>
       <%- xf('Code APE', 'inst_ape', 'text', '8411Z') %>
-      <%- xf('Fonction du référent', 'inst_ref_fonction') %>
       <%- xf("N° de marché / accord-cadre", 'inst_marche') %>
       <%- xf("N° d'engagement / bon de commande", 'inst_engagement') %>
       <%- xf('Facturation via Chorus Pro', 'inst_chorus', 'select', '', false, ['Oui', 'Non']) %>
@@ -367,6 +384,10 @@
       <%- xf('E-mail de facturation', 'inst_fact_email', 'email') %>
       <%- xf('Délai global de paiement', 'inst_delai', 'select', '', false, ['30 jours', '45 jours', '60 jours']) %>
     </div>
+    <%- contactCard('inst_ref', {
+      title: 'Référent du service',
+      functions: ['Directeur / Directrice', 'Chef de service', 'Chargé(e) d’opérations', 'Élu(e)', 'Agent / technicien', 'Autre'],
+    }) %>
   </section>
 
   <section class="form-section" data-show-kinds="copropriete,institution">

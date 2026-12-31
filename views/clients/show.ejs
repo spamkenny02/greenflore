@@ -31,7 +31,11 @@
     ent_fact_contact: 'Service / contact comptabilité', ent_paiement: 'Mode de règlement',
     ent_delai: 'Délai de paiement', ent_bon: 'Bon de commande obligatoire',
     inst_nom: "Nom de l'organisme", inst_type: 'Nature', inst_service: 'Service / direction',
-    inst_siret: 'SIRET', inst_ape: 'Code APE', inst_ref_fonction: 'Fonction du référent',
+    inst_siret: 'SIRET', inst_ape: 'Code APE',
+    inst_ref_civilite: 'Civilité du référent', inst_ref_nom: 'Nom du référent',
+    inst_ref_prenom: 'Prénom du référent', inst_ref_fonction: 'Fonction du référent',
+    inst_ref_tel: 'Téléphone du référent', inst_ref_mail: 'E-mail du référent',
+    inst_ref_email: 'E-mail du référent',
     inst_marche: 'N° de marché / accord-cadre', inst_engagement: "N° d'engagement / bon de commande",
     inst_chorus: 'Facturation via Chorus Pro', inst_code_service: 'Code service exécutant',
     inst_signataire: 'Ordonnateur / signataire', inst_fact_email: 'E-mail de facturation',
@@ -41,11 +45,11 @@
   try { extra = JSON.parse(client.extra || '{}') || {}; } catch (e) { extra = {}; }
   const CS_FIELD_LABELS = {
     civilite: 'Civilité', nom: 'Nom', prenom: 'Prénom',
-    fonction: 'Fonction', tel: 'Téléphone', adresse: 'Adresse',
+    fonction: 'Fonction', tel: 'Téléphone', mail: 'E-mail', adresse: 'Adresse',
   };
   const extraLabel = (key) => {
     if (EXTRA_LABELS[key]) return EXTRA_LABELS[key];
-    const m = String(key).match(/^(cs|entc)(\d+)_(civilite|nom|prenom|fonction|tel|adresse)$/);
+    const m = String(key).match(/^(cs|entc)(\d+)_(civilite|nom|prenom|fonction|tel|mail|adresse)$/);
     return m ? `Contact ${m[2]} · ${CS_FIELD_LABELS[m[3]]}` : null;
   };
   const extraEntries = Object.entries(extra)
