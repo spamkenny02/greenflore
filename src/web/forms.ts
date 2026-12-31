@@ -302,7 +302,7 @@ export function parseClientForm(
   // Champs obligatoires configurés par l'administration (par type de client).
   for (const field of requiredFields) {
     // Contacts du conseil syndical : obligation identique pour chaque contact affiché.
-    const contactMatch = field.match(/^extra_(cs|entc)_(.+)$/);
+    const contactMatch = field.match(/^extra_(cs|entc|instc)_(.+)$/);
     if (contactMatch) {
       const [, prefix, suffix] = contactMatch;
       const filled = Array.from({ length: 6 }, (_, i) =>

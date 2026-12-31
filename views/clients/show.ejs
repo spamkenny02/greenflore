@@ -49,7 +49,7 @@
   };
   const extraLabel = (key) => {
     if (EXTRA_LABELS[key]) return EXTRA_LABELS[key];
-    const m = String(key).match(/^(cs|entc)(\d+)_(civilite|nom|prenom|fonction|tel|mail|adresse)$/);
+    const m = String(key).match(/^(cs|entc|instc)(\d+)_(civilite|nom|prenom|fonction|tel|mail|adresse)$/);
     return m ? `Contact ${m[2]} · ${CS_FIELD_LABELS[m[3]]}` : null;
   };
   const extraEntries = Object.entries(extra)

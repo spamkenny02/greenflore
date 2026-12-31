@@ -6,7 +6,7 @@
   const directVal = (name) => (values[name] !== undefined ? values[name] : '');
   let sectionKind = values.kind;
   const reqField = (name) =>
-    isClientFieldRequired(sectionKind, name.replace(/^extra_(cs|entc)\d+_/, 'extra_$1_'));
+    isClientFieldRequired(sectionKind, name.replace(/^extra_(cs|entc|instc)\d+_/, 'extra_$1_'));
   const fieldClass = (name, full = false, extra = '') =>
     ['field', full ? 'field--span2' : '', reqField(name) ? 'field--required' : '', extra].filter(Boolean).join(' ');
   const reqMark = (name) => (reqField(name) ? ' <small class="req">obligatoire</small>' : '');
@@ -54,7 +54,10 @@
     const label = (key) => extraVal(`${prefix}_${key}`);
     const render = (key, fieldLabel, type = 'text', ph = '', full = false, selOpts = [], extra = '') => {
       const name = f(key);
-      const v = label(key) || (prefix === 'inst_ref' && key === 'mail' ? extraVal('inst_ref_email') : '');
+      const legacy = opts.legacyPrefix
+        ? extraVal(`${opts.legacyPrefix}_${key}`) || (key === 'mail' ? extraVal('inst_ref_email') : '')
+        : '';
+      const v = label(key) || legacy;
       let control;
       if (type === 'select') {
         const options = [...new Set([...selOpts, ...(v && !selOpts.includes(v) ? [v] : [])])];
@@ -358,6 +361,10 @@
     </div>
   </section>
 
+  <% const instContactKeys = ['civilite', 'nom', 'prenom', 'fonction', 'tel', 'mail']; %>
+  <% const instContactCount = Math.max(1, ...Array.from({ length: 6 }, (_, i) =>
+    instContactKeys.some((k) => extraVal(`instc${i + 1}_${k}`) || (i === 0 && (extraVal(`inst_ref_${k}`) || (k === 'mail' && extraVal('inst_ref_email'))))) ? i + 1 : 0)); %>
+
   <% sectionKind = 'institution'; %>
   <section class="form-section client-type-fields client-identity-box" data-kind="institution">
     <div class="form-section__head">
@@ -378,10 +385,19 @@
       <%- xf('E-mail de facturation', 'inst_fact_email', 'email') %>
       <%- xf('Délai global de paiement', 'inst_delai', 'select', '', false, ['30 jours', '45 jours', '60 jours']) %>
     </div>
-    <%- contactCard('inst_ref', {
-      title: 'Contact 1',
-      functions: ['Direction/Chef de service', 'Administratif/secrétariat', 'Comptabilité/gestion', 'Technique/Conduction chantier'],
-    }) %>
+    <div data-contact-group>
+      <% for (let n = 1; n <= 6; n += 1) { %>
+        <%- contactCard(`instc${n}`, {
+          title: `Contact ${n}`,
+          functions: ['Direction/Chef de service', 'Administratif/secrétariat', 'Comptabilité/gestion', 'Technique/Conduction chantier'],
+          removable: true,
+          cardAttr: `data-contact-card="${n}"`,
+          hidden: n > instContactCount,
+          legacyPrefix: n === 1 ? 'inst_ref' : null,
+        }) %>
+      <% } %>
+    </div>
+    <button type="button" class="btn btn--ghost btn--sm" data-contact-add>+ Ajouter un contact</button>
   </section>
 
   <section class="form-section client-type-fields client-identity-box" data-kind="institution">
