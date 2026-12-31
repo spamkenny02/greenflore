@@ -2317,6 +2317,17 @@ select { cursor: pointer; }
   cursor: pointer;
 }
 .address-suggestions li:hover { background: var(--lime-soft); }
+.address-suggestions li strong,
+.address-suggestions li small { display: block; }
+.address-suggestions li small { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+.address-meta {
+  margin-top: 6px;
+  padding: 7px 10px;
+  border-radius: var(--radius-xs);
+  background: var(--lime-soft);
+  color: var(--text);
+  font-size: 11.5px;
+}
 
 @media (max-width: 760px) {
   .client-type-grid { grid-template-columns: minmax(0, 1fr); }

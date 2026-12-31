@@ -47,6 +47,20 @@
   const extraEntries = Object.entries(extra)
     .map(([k, v]) => [extraLabel(k), v])
     .filter(([label, v]) => label && v !== '' && v !== false && v !== null && v !== undefined);
+  const GEO_LABELS = {
+    address: 'Adresse principale',
+    part_chantier_adresse: 'Adresse du chantier',
+    syndic_adresse: 'Adresse du syndic',
+    ent_site_adresse: 'Adresse du site à entretenir',
+    contact_address: 'Adresse du contact',
+  };
+  const geoEntries = Object.entries(extra)
+    .filter(([k]) => k.startsWith('geo_'))
+    .map(([k, v]) => {
+      try { return { field: k.slice(4), data: JSON.parse(String(v)) }; }
+      catch (e) { return null; }
+    })
+    .filter((entry) => entry && entry.data && entry.data.label);
 %>
 
 <header class="page-head">
@@ -163,6 +177,33 @@
     <% } %>
   </aside>
 </div>
+
+<% if (geoEntries.length > 0) { %>
+  <section class="panel">
+    <div class="panel__head panel__head--tight">
+      <div>
+        <h2>Adresses vérifiées · Base Adresse Nationale</h2>
+        <p>Données structurées et coordonnées GPS issues de l'API Adresse officielle (data.gouv.fr).</p>
+      </div>
+    </div>
+    <div class="detail-list detail-list--single">
+      <% for (const entry of geoEntries) { %>
+        <% const g = entry.data; %>
+        <div>
+          <dt><%= GEO_LABELS[entry.field] || extraLabel(entry.field) || entry.field %></dt>
+          <dd>
+            <%= g.label %>
+            <% if (g.name) { %> · N° et voie : <%= g.name %><% } %>
+            <% if (g.postcode || g.city) { %> · <%= g.postcode || '' %> <%= g.city || '' %><% } %>
+            <% if (g.lat !== null && g.lon !== null) { %>
+              · GPS : <a class="link" href="https://www.openstreetmap.org/?mlat=<%= g.lat %>&mlon=<%= g.lon %>" target="_blank" rel="noreferrer noopener"><%= Number(g.lat).toFixed(5) %>, <%= Number(g.lon).toFixed(5) %></a>
+            <% } %>
+          </dd>
+        </div>
+      <% } %>
+    </div>
+  </section>
+<% } %>
 
 <% if (extraEntries.length > 0) { %>
   <section class="panel">
