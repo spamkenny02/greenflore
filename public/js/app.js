@@ -279,52 +279,52 @@
   // Formulaire client : séparation par type (4 cartes) + sections adaptées
   // -------------------------------------------------------------------------
 
-  function setupCoproContacts() {
-    const wrap = document.querySelector('[data-copro-contacts]');
-    if (!wrap) return;
+  function setupDynamicContacts() {
+    for (const wrap of document.querySelectorAll('[data-contact-group]')) {
+      const section = wrap.closest('section');
+      const cards = [...wrap.querySelectorAll('[data-contact-card]')];
+      const addBtn = section?.querySelector('[data-contact-add]') ?? null;
 
-    const cards = [...wrap.querySelectorAll('[data-copro-contact]')];
-    const addBtn = document.querySelector('[data-copro-add]');
-
-    const setVisible = (card, visible) => {
-      card.hidden = !visible;
-      for (const input of card.querySelectorAll('input, select, textarea')) {
-        input.disabled = !visible;
-      }
-    };
-
-    const refresh = () => {
-      const shown = cards.filter((card) => !card.hidden);
-      for (const card of cards) {
-        const remove = card.querySelector('[data-copro-remove]');
-        if (remove) remove.hidden = card.hidden || shown.length <= 1;
-      }
-      if (addBtn) addBtn.hidden = shown.length >= cards.length;
-    };
-
-    if (addBtn) {
-      addBtn.addEventListener('click', () => {
-        const next = cards.find((card) => card.hidden);
-        if (!next) return;
-        setVisible(next, true);
-        refresh();
-        next.scrollIntoView({ behavior: 'smooth' });
-      });
-    }
-
-    for (const card of cards) {
-      card.querySelector('[data-copro-remove]')?.addEventListener('click', () => {
+      const setVisible = (card, visible) => {
+        card.hidden = !visible;
         for (const input of card.querySelectorAll('input, select, textarea')) {
-          if (input.type === 'checkbox') input.checked = false;
-          else input.value = '';
+          input.disabled = !visible;
         }
-        setVisible(card, false);
-        refresh();
-      });
-    }
+      };
 
-    for (const card of cards) setVisible(card, !card.hidden);
-    refresh();
+      const refresh = () => {
+        const shown = cards.filter((card) => !card.hidden);
+        for (const card of cards) {
+          const remove = card.querySelector('[data-contact-remove]');
+          if (remove) remove.hidden = card.hidden || shown.length <= 1;
+        }
+        if (addBtn) addBtn.hidden = shown.length >= cards.length;
+      };
+
+      if (addBtn) {
+        addBtn.addEventListener('click', () => {
+          const next = cards.find((card) => card.hidden);
+          if (!next) return;
+          setVisible(next, true);
+          refresh();
+          next.scrollIntoView({ behavior: 'smooth' });
+        });
+      }
+
+      for (const card of cards) {
+        card.querySelector('[data-contact-remove]')?.addEventListener('click', () => {
+          for (const input of card.querySelectorAll('input, select, textarea')) {
+            if (input.type === 'checkbox') input.checked = false;
+            else input.value = '';
+          }
+          setVisible(card, false);
+          refresh();
+        });
+      }
+
+      for (const card of cards) setVisible(card, !card.hidden);
+      refresh();
+    }
   }
 
   function setupEmployeePhoto() {
@@ -1058,7 +1058,7 @@
 
     setupClientSelection();
     setupClientTypeSelector();
-    setupCoproContacts();
+    setupDynamicContacts();
     setupEmployeePhoto();
     setupSheetEditor();
     setupWeekAgenda();

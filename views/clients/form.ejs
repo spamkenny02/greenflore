@@ -6,7 +6,7 @@
   const directVal = (name) => (values[name] !== undefined ? values[name] : '');
   let sectionKind = values.kind;
   const reqField = (name) =>
-    isClientFieldRequired(sectionKind, name.replace(/^extra_cs\d+_/, 'extra_cs_'));
+    isClientFieldRequired(sectionKind, name.replace(/^extra_(cs|entc)\d+_/, 'extra_$1_'));
   const fieldClass = (name, full = false, extra = '') =>
     ['field', full ? 'field--span2' : '', reqField(name) ? 'field--required' : '', extra].filter(Boolean).join(' ');
   const reqMark = (name) => (reqField(name) ? ' <small class="req">obligatoire</small>' : '');
@@ -215,9 +215,9 @@
       <%- xf('Date de la prochaine assemblée générale', 'copro_ag', 'date') %>
     </div>
 
-    <div data-copro-contacts>
+    <div data-contact-group>
       <% for (let n = 1; n <= 6; n += 1) { %>
-        <div class="client-subform" data-copro-contact="<%= n %>" <%= n > coproContactCount ? 'hidden' : '' %>>
+        <div class="client-subform" data-contact-card="<%= n %>" <%= n > coproContactCount ? 'hidden' : '' %>>
           <div class="client-subform__head">Contact <%= n %></div>
           <div class="form-grid">
             <%- xf('Civilité', `cs${n}_civilite`, 'select', '', false, ['M.', 'Mme', 'M. et Mme']) %>
@@ -228,13 +228,13 @@
             <%- xf('Adresse', `cs${n}_adresse`, 'text', 'Suggestions automatiques', false, [], 'data-address-autocomplete autocomplete="off"') %>
           </div>
           <div class="form-actions">
-            <button type="button" class="btn btn--danger btn--xs" data-copro-remove="<%= n %>">Retirer ce contact</button>
+            <button type="button" class="btn btn--danger btn--xs" data-contact-remove>Retirer ce contact</button>
           </div>
         </div>
       <% } %>
     </div>
 
-    <button type="button" class="btn btn--ghost btn--sm" data-copro-add>+ Ajouter un contact</button>
+    <button type="button" class="btn btn--ghost btn--sm" data-contact-add>+ Ajouter un contact</button>
   </section>
 
   <% sectionKind = 'copropriete'; %>
@@ -254,30 +254,95 @@
     </div>
   </section>
 
+  <% const entContactKeys = ['civilite', 'nom', 'prenom', 'fonction', 'tel', 'adresse']; %>
+  <% const entContactCount = Math.max(1, ...Array.from({ length: 6 }, (_, i) => entContactKeys.some((k) => extraVal(`entc${i + 1}_${k}`)) ? i + 1 : 0)); %>
+
   <% sectionKind = 'entreprise'; %>
   <section class="form-section client-type-fields client-identity-box" data-kind="entreprise">
     <div class="form-section__head">
-      <h2>Informations · Entreprise</h2>
-      <p>Société, site à entretenir, contact et facturation.</p>
+      <h2>Société</h2>
+      <p>Identification de l'entreprise et adresse du siège.</p>
     </div>
     <div class="form-grid">
       <%- xf('Raison sociale', 'ent_raison', 'text', '', true) %>
-      <%- xf('Nom commercial / enseigne', 'ent_enseigne') %>
-      <%- xf('Forme juridique', 'ent_forme', 'select', '', false, ['SAS / SASU', 'SARL / EURL', 'SA', 'SCI', 'Entreprise individuelle / micro', 'Association', 'Autre']) %>
+      <%- xf('Nom commercial', 'ent_enseigne') %>
       <%- xf('SIREN', 'ent_siren', 'text', '9 chiffres') %>
-      <%- xf('SIRET du siège', 'ent_siret', 'text', '14 chiffres') %>
+      <%- xf('SIRET', 'ent_siret', 'text', '14 chiffres') %>
       <%- xf('N° de TVA intracommunautaire', 'ent_tva', 'text', 'FR12345678901') %>
-      <%- xf('Code NAF / APE', 'ent_naf', 'text', '8130Z') %>
+      <%- xf('Code NAF/APE', 'ent_naf', 'text', '8130Z') %>
       <%- xf('Effectif', 'ent_effectif', 'select', '', false, ['1 à 9', '10 à 49', '50 à 249', '250 et plus']) %>
       <%- xf('Site internet', 'ent_site') %>
-      <%- xc('Le site d’intervention est différent du siège', 'ent_site_diff') %>
-      <%- xf('Adresse du site à entretenir', 'ent_site_adresse', 'text', 'N°, rue, code postal, ville — suggestions automatiques', true, [], 'data-address-autocomplete autocomplete="off"') %>
-      <%- xf('Fonction du contact principal', 'ent_ctc_fonction') %>
-      <%- xf('E-mail de facturation', 'ent_fact_email', 'email') %>
-      <%- xf('Service / contact comptabilité', 'ent_fact_contact') %>
-      <%- xf('Mode de règlement', 'ent_paiement', 'select', '', false, ['Virement', 'Prélèvement SEPA', 'Chèque', 'Carte bancaire']) %>
-      <%- xf('Délai de paiement', 'ent_delai', 'select', '', false, ['À réception', '30 jours', '45 jours fin de mois', '60 jours']) %>
-      <%- xc('Bon de commande obligatoire', 'ent_bon') %>
+      <%- df('Adresse du siège', 'address', 'text', 'N°, rue, code postal, ville — suggestions automatiques', true, 'data-address-autocomplete autocomplete="off"') %>
+      <label class="field">
+        <span class="field__label">Code postal</span>
+        <input type="text" name="postal_code" value="<%= values.postalCode %>" maxlength="12" placeholder="93370">
+        <% if (errors.postalCode) { %><span class="field__error"><%= errors.postalCode %></span><% } %>
+      </label>
+      <label class="field">
+        <span class="field__label">Ville</span>
+        <input type="text" name="city" value="<%= values.city %>" maxlength="120" placeholder="VILLEMOMBLE">
+        <% if (errors.city) { %><span class="field__error"><%= errors.city %></span><% } %>
+      </label>
+    </div>
+  </section>
+
+  <section class="form-section client-type-fields client-identity-box" data-kind="entreprise">
+    <div class="form-section__head">
+      <h2>Contact(s)</h2>
+      <p>Personnes à joindre chez l'entreprise.</p>
+    </div>
+    <div data-contact-group data-visible-count="<%= entContactCount %>">
+      <% for (let n = 1; n <= 6; n += 1) { %>
+        <div class="client-subform" data-contact-card="<%= n %>" <%= n > entContactCount ? 'hidden' : '' %>>
+          <div class="client-subform__head">Contact <%= n %></div>
+          <div class="form-grid">
+            <%- xf('Civilité', `entc${n}_civilite`, 'select', '', false, ['M.', 'Mme', 'M. et Mme']) %>
+            <%- xf('Fonction', `entc${n}_fonction`, 'select', '', false, ['Direction', 'Administratif', 'Comptabilité', 'Technique']) %>
+            <%- xf('Nom', `entc${n}_nom`) %>
+            <%- xf('Prénom', `entc${n}_prenom`) %>
+            <%- xf('Téléphone', `entc${n}_tel`, 'tel') %>
+            <%- xf('Adresse', `entc${n}_adresse`, 'text', 'Suggestions automatiques', true, [], 'data-address-autocomplete autocomplete="off"') %>
+          </div>
+          <div class="form-actions">
+            <button type="button" class="btn btn--danger btn--xs" data-contact-remove>Retirer ce contact</button>
+          </div>
+        </div>
+      <% } %>
+    </div>
+    <button type="button" class="btn btn--ghost btn--sm" data-contact-add>+ Ajouter un contact</button>
+  </section>
+
+  <section class="form-section client-type-fields client-identity-box" data-kind="entreprise">
+    <div class="form-section__head">
+      <h2>Adresse du chantier</h2>
+      <p>Si l'intervention ne se déroule pas au siège de l'entreprise.</p>
+    </div>
+    <%- xc("L'intervention ne se déroule pas chez le client", 'ent_site_diff', "Coche pour renseigner l'adresse du chantier et un contact sur place.", 'data-conditional-toggle="extra_ent_site_diff"') %>
+    <div class="form-grid" data-conditional="extra_ent_site_diff" hidden>
+      <%- xf('Adresse du chantier', 'ent_chantier_adresse', 'text', 'N°, rue, code postal, ville — suggestions automatiques', true, [], 'data-address-autocomplete autocomplete="off"') %>
+      <div class="client-subform__head">Contact sur place</div>
+      <%- xf('Civilité', 'ent_site_civilite', 'select', '', false, ['M.', 'Mme', 'M. et Mme']) %>
+      <%- xf('Fonction', 'ent_site_fonction') %>
+      <%- xf('Nom', 'ent_site_nom') %>
+      <%- xf('Prénom', 'ent_site_prenom') %>
+      <%- xf('Téléphone', 'ent_site_tel', 'tel') %>
+      <%- xf('E-mail', 'ent_site_mail', 'email') %>
+    </div>
+  </section>
+
+  <section class="form-section client-type-fields client-identity-box" data-kind="entreprise">
+    <div class="form-section__head">
+      <h2>Contrat d'entretien</h2>
+      <p>Informations contractuelles si l'entreprise dispose d'un contrat annuel.</p>
+    </div>
+    <%- xc("Contrat d'entretien à l'année", 'contrat_annuel', 'Coche pour ouvrir les informations du contrat.', 'data-conditional-toggle="extra_contrat_annuel"') %>
+    <div class="form-grid" data-conditional="extra_contrat_annuel" hidden>
+      <%- df('N° de contrat', 'contract_number') %>
+      <%- df("Nombre d'interventions par an", 'visits_per_year', 'number', '', false, 'inputmode="numeric" step="1"') %>
+      <%- df('Date initiale du contrat', 'contract_started_on', 'date') %>
+      <%- df('Date de révision du contrat', 'contract_review_on', 'date') %>
+      <%- df('Montant mensuel HT (€)', 'monthly_amount', 'number', '', false, 'inputmode="decimal" step="0.01"') %>
+      <%- df('Montant annuel HT (€)', 'annual_amount', 'number', '', false, 'inputmode="decimal" step="0.01"') %>
     </div>
   </section>
 
@@ -304,7 +369,7 @@
     </div>
   </section>
 
-  <section class="form-section" data-show-kinds="copropriete,entreprise,institution">
+  <section class="form-section" data-show-kinds="copropriete,institution">
     <div class="form-section__head">
       <h2>Contrat</h2>
       <p>Références, montants et dates issus du dossier client.</p>
@@ -341,7 +406,7 @@
   </section>
 
   <% sectionKind = values.kind; %>
-  <section class="form-section" id="contact-principal" data-show-kinds="copropriete,entreprise,institution">
+  <section class="form-section" id="contact-principal" data-show-kinds="copropriete,institution">
     <div class="form-section__head">
       <h2>Chantier & contact principal</h2>
       <p>L'adresse d'intervention et la personne à joindre.</p>

@@ -23,6 +23,10 @@
     ent_tva: 'N° de TVA intracommunautaire', ent_naf: 'Code NAF / APE',
     ent_effectif: 'Effectif', ent_site: 'Site internet',
     ent_site_diff: 'Site d’intervention différent', ent_site_adresse: 'Adresse du site à entretenir',
+    ent_chantier_adresse: 'Adresse du chantier', ent_site_civilite: 'Civilité du contact sur place',
+    ent_site_nom: 'Nom du contact sur place', ent_site_prenom: 'Prénom du contact sur place',
+    ent_site_fonction: 'Fonction du contact sur place', ent_site_tel: 'Téléphone du contact sur place',
+    ent_site_mail: 'E-mail du contact sur place',
     ent_ctc_fonction: 'Fonction du contact principal', ent_fact_email: 'E-mail de facturation',
     ent_fact_contact: 'Service / contact comptabilité', ent_paiement: 'Mode de règlement',
     ent_delai: 'Délai de paiement', ent_bon: 'Bon de commande obligatoire',
@@ -41,8 +45,8 @@
   };
   const extraLabel = (key) => {
     if (EXTRA_LABELS[key]) return EXTRA_LABELS[key];
-    const m = String(key).match(/^cs(\d+)_(civilite|nom|prenom|fonction|tel|adresse)$/);
-    return m ? `Contact ${m[1]} · ${CS_FIELD_LABELS[m[2]]}` : null;
+    const m = String(key).match(/^(cs|entc)(\d+)_(civilite|nom|prenom|fonction|tel|adresse)$/);
+    return m ? `Contact ${m[2]} · ${CS_FIELD_LABELS[m[3]]}` : null;
   };
   const extraEntries = Object.entries(extra)
     .map(([k, v]) => [extraLabel(k), v])
@@ -52,6 +56,7 @@
     part_chantier_adresse: 'Adresse du chantier',
     syndic_adresse: 'Adresse du syndic',
     ent_site_adresse: 'Adresse du site à entretenir',
+    ent_chantier_adresse: 'Adresse du chantier',
     contact_address: 'Adresse du contact',
   };
   const geoEntries = Object.entries(extra)
