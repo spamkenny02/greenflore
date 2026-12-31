@@ -968,10 +968,13 @@ select { cursor: pointer; }
 /* ---------- Fichier client enrichi ---------- */
 
 .form-section {
-  padding: 4px 0 18px;
+  padding: 6px 14px 20px;
   margin-bottom: 18px;
   border-bottom: 1px solid var(--line);
 }
+.panel.form .form-section .field input,
+.panel.form .form-section .field select,
+.panel.form .form-section .field textarea { padding: 11px 14px; }
 .form-section:last-of-type { border-bottom: 0; margin-bottom: 0; padding-bottom: 0; }
 .form-section__head { margin-bottom: 14px; }
 .form-section__head h2 { font-size: 15px; letter-spacing: -0.015em; }

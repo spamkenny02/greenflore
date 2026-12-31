@@ -255,7 +255,7 @@
   </section>
 
   <% sectionKind = 'entreprise'; %>
-  <section class="form-section client-type-fields" data-kind="entreprise">
+  <section class="form-section client-type-fields client-identity-box" data-kind="entreprise">
     <div class="form-section__head">
       <h2>Informations · Entreprise</h2>
       <p>Société, site à entretenir, contact et facturation.</p>
@@ -271,7 +271,7 @@
       <%- xf('Effectif', 'ent_effectif', 'select', '', false, ['1 à 9', '10 à 49', '50 à 249', '250 et plus']) %>
       <%- xf('Site internet', 'ent_site') %>
       <%- xc('Le site d’intervention est différent du siège', 'ent_site_diff') %>
-      <%- xf('Adresse du site à entretenir', 'ent_site_adresse', 'text', 'N°, rue, code postal, ville', true) %>
+      <%- xf('Adresse du site à entretenir', 'ent_site_adresse', 'text', 'N°, rue, code postal, ville — suggestions automatiques', true, [], 'data-address-autocomplete autocomplete="off"') %>
       <%- xf('Fonction du contact principal', 'ent_ctc_fonction') %>
       <%- xf('E-mail de facturation', 'ent_fact_email', 'email') %>
       <%- xf('Service / contact comptabilité', 'ent_fact_contact') %>
@@ -282,7 +282,7 @@
   </section>
 
   <% sectionKind = 'institution'; %>
-  <section class="form-section client-type-fields" data-kind="institution">
+  <section class="form-section client-type-fields client-identity-box" data-kind="institution">
     <div class="form-section__head">
       <h2>Informations · Institution</h2>
       <p>Organisme, référent et commande publique.</p>
