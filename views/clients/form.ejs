@@ -54,7 +54,7 @@
     const label = (key) => extraVal(`${prefix}_${key}`);
     const render = (key, fieldLabel, type = 'text', ph = '', full = false, selOpts = [], extra = '') => {
       const name = f(key);
-      const v = label(key);
+      const v = label(key) || (prefix === 'inst_ref' && key === 'mail' ? extraVal('inst_ref_email') : '');
       let control;
       if (type === 'select') {
         const options = [...new Set([...selOpts, ...(v && !selOpts.includes(v) ? [v] : [])])];
@@ -379,8 +379,8 @@
       <%- xf('Délai global de paiement', 'inst_delai', 'select', '', false, ['30 jours', '45 jours', '60 jours']) %>
     </div>
     <%- contactCard('inst_ref', {
-      title: 'Référent du service',
-      functions: ['Directeur / Directrice', 'Chef de service', 'Chargé(e) d’opérations', 'Élu(e)', 'Agent / technicien', 'Autre'],
+      title: 'Contact 1',
+      functions: ['Direction/Chef de service', 'Administratif/secrétariat', 'Comptabilité/gestion', 'Technique/Conduction chantier'],
     }) %>
   </section>
 
@@ -437,7 +437,7 @@
   </section>
 
   <% sectionKind = values.kind; %>
-  <section class="form-section" id="contact-principal" data-show-kinds="copropriete,institution">
+  <section class="form-section" id="contact-principal" data-show-kinds="copropriete">
     <div class="form-section__head">
       <h2>Chantier & contact principal</h2>
       <p>L'adresse d'intervention et la personne à joindre.</p>
