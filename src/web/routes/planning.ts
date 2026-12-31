@@ -608,6 +608,16 @@ export function planningRouter(ctx: AppContext): Router {
       durationMin: ctx.config.defaultDurationMin,
     });
 
+    // Clic sur une plage du planning : préremplit la date/heure et 1 h par défaut.
+    const at = queryText(req, 'at') || queryText(req, 'scheduled_at');
+    if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(at)) {
+      values.scheduledAt = at;
+    }
+    const duration = parseId(req.query.duration);
+    if (duration && duration >= 15 && duration <= 1440) {
+      values.durationMin = String(duration);
+    }
+
     if (selectedClient) {
       values.clientId = String(selectedClient.id);
       values.clientSearch = selectedClient.display_name || selectedClient.name;

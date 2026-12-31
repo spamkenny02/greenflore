@@ -755,6 +755,25 @@
         return;
       }
 
+      // Clic sur une plage vide : ouvre le formulaire d'intervention
+      // prérempli avec le jour, l'heure au quart d'heure et 1 h de durée.
+      for (const column of grid.querySelectorAll('[data-day-column]')) {
+        column.classList.add('is-creatable');
+        column.addEventListener('click', (event) => {
+          if (event.target.closest('[data-event], [data-block], a, button')) return;
+          const rect = column.getBoundingClientRect();
+          const y = Math.max(0, event.clientY - rect.top);
+          const rawMinutes = startHour * 60 + Math.round(y / pxPerMinute / 15) * 15;
+          const startMinutes = Math.max(
+            startHour * 60,
+            Math.min(endHour * 60 - 60, rawMinutes),
+          );
+          const time = `${String(Math.floor(startMinutes / 60)).padStart(2, '0')}:${String(startMinutes % 60).padStart(2, '0')}`;
+          const at = `${column.dataset.date}T${time}`;
+          window.location.href = `/interventions/new?at=${encodeURIComponent(at)}&duration=60`;
+        });
+      }
+
       // Le glisser-déposer est réservé aux pointeurs précis (souris/stylet) :
       // sur mobile, la carte reste un lien normal.
       if (!window.matchMedia('(pointer: fine)').matches) return;
