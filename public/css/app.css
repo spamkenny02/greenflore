@@ -2310,6 +2310,10 @@ select { cursor: pointer; }
 
 .client-type-fields { border-left: 3px solid var(--lime-line); }
 
+.field,
+.rw-f,
+.location-row { position: relative; }
+
 .address-suggestions {
   position: absolute;
   left: 0;
