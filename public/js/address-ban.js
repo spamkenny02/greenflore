@@ -1,5 +1,6 @@
-/* Validation d'adresses françaises via l'API Base Adresse Nationale uniquement.
- * Aucune devinette : seuls les résultats GeoJSON de data.gouv.fr sont utilisés.
+/* Extracteur et validation d'adresses françaises — Base Adresse Nationale uniquement.
+ * Règle absolue : ne jamais compléter une adresse de mémoire.
+ * Toute adresse mentionnée passe obligatoirement par search_french_address().
  */
 (() => {
   const API = 'https://api-adresse.data.gouv.fr/search/?limit=5&autocomplete=1&q=';
@@ -9,20 +10,110 @@
       ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
     );
 
-  /**
-   * @param {HTMLInputElement} input champ d'adresse
-   * @param {object} options { postal, city, structured, onSelect }
-   */
+  /** Outil de recherche d'adresse française (GeoJSON BAN, sans clé API). */
+  async function search_french_address(text) {
+    const q = String(text ?? '').trim();
+    if (q.length < 3) return { features: [] };
+    const response = await fetch(API + encodeURIComponent(q));
+    if (!response.ok) throw new Error('Recherche BAN indisponible');
+    return await response.json();
+  }
+
+  /** Extrait une adresse ou un lieu français depuis un texte libre. */
+  function extractFrenchAddress(text) {
+    const value = String(text ?? '');
+    const stop = '(?:pour|afin|avec|et|sur|à|au|aux|le|la|les|de|du|des|dans|près|vers)';
+    const cityPart = `[A-Za-zÀ-ÿ'’\\-]+(?:\\s+(?!${stop}\\b)[A-Za-zÀ-ÿ'’\\-]+){0,2}`;
+    const patterns = [
+      // N°, rue, code postal, ville (sans absorber la suite de la phrase)
+      new RegExp(`\\b\\d{1,4}\\s*(?:bis|ter)?\\s+(?:rue|avenue|av\\.?|boulevard|bd\\.?|place|allée|allee|chemin|impasse|route|rte|cours|quai|square|passage|voie|lotissement|résidence|residence)\\b[^,;\\n]{0,80}?\\b\\d{5}\\s+${cityPart}`, 'i'),
+      // Code postal + commune
+      new RegExp(`\\b\\d{5}\\s+${cityPart}`, 'i'),
+      // N° + type de voie + nom
+      /\b\d{1,4}\s*(?:bis|ter)?\s+(?:rue|avenue|av\.?|boulevard|bd\.?|place|allée|allee|chemin|impasse|route|rte|cours|quai|square|passage|voie)\b[^,;\n]{0,60}/i,
+    ];
+    for (const re of patterns) {
+      const match = value.match(re);
+      if (match) return match[0].trim();
+    }
+    return null;
+  }
+
+  function applyFeature(feature, input, options = {}) {
+    const p = feature.properties || {};
+    const coords = feature.geometry?.coordinates || [];
+    const city = String(p.city || '').toUpperCase();
+    const geo = {
+      label: p.label || '',
+      name: p.name || '',
+      postcode: p.postcode || '',
+      city,
+      insee: p.citycode || '',
+      lon: coords[0] ?? null,
+      lat: coords[1] ?? null,
+      score: Number(p.score ?? 0),
+    };
+    const fullLine = [geo.name || geo.label, [geo.postcode, geo.city].filter(Boolean).join(' ')]
+      .filter(Boolean)
+      .join(', ');
+    input.value = fullLine;
+    if (options.postal && geo.postcode) options.postal.value = geo.postcode;
+    if (options.city && geo.city) options.city.value = geo.city;
+    if (options.structured) options.structured.value = JSON.stringify(geo);
+    if (typeof options.onSelect === 'function') options.onSelect(geo);
+    if (typeof options.syncMaps === 'function') options.syncMaps();
+    return geo;
+  }
+
+  function ensureDropdown(input) {
+    let box = input.parentNode.querySelector(':scope > .address-suggestions');
+    if (!box) {
+      box = document.createElement('ol');
+      box.className = 'address-suggestions';
+      box.hidden = true;
+      input.parentNode.appendChild(box);
+    }
+    return box;
+  }
+
+  /** Propose les 3 à 5 résultats et demande confirmation à l'utilisateur. */
+  function showMultiple(features, input) {
+    const box = ensureDropdown(input);
+    box.features = features.slice(0, 5);
+    box.innerHTML =
+      '<li class="none">Plusieurs adresses possibles — confirme la bonne :</li>' +
+      box.features
+        .map((f, i) => {
+          const p = f.properties || {};
+          return (
+            `<li role="option" data-i="${i}"><strong>${i + 1}. ${esc(p.name || p.label || '')}</strong>` +
+            `<small>${esc([p.postcode, String(p.city || '').toUpperCase()].filter(Boolean).join(' · '))}</small></li>`
+          );
+        })
+        .join('');
+    box.hidden = false;
+    return box;
+  }
+
+  function showNoResult(input, message) {
+    const box = ensureDropdown(input);
+    box.features = [];
+    box.innerHTML = `<li class="none">${esc(message)}</li>`;
+    box.hidden = false;
+  }
+
   function attach(input, options = {}) {
     input.setAttribute('autocomplete', 'off');
     input.dataset.banAttached = '1';
 
-    const box = document.createElement('ol');
-    box.className = 'address-suggestions';
-    box.hidden = true;
-    input.parentNode.appendChild(box);
+    const box = ensureDropdown(input);
+    let hidden = options.structured || document.createElement('input');
+    if (!options.structured) {
+      hidden.type = 'hidden';
+      hidden.name = `extra_geo_${input.name.replace(/^extra_/, '')}`;
+      input.parentNode.appendChild(hidden);
+    }
 
-    // Lien Google Maps (calcul d'itinéraire) à côté du champ adresse.
     const fieldWrap = input.closest('.field, .rw-f') || input.parentNode;
     let mapsLink = fieldWrap.querySelector('[data-maps-link]');
     if (!mapsLink) {
@@ -44,20 +135,11 @@
     };
     input.addEventListener('input', syncMaps);
 
-    let hidden = null;
-    if (options.structured) {
-      hidden = options.structured;
-    } else {
-      hidden = document.createElement('input');
-      hidden.type = 'hidden';
-      hidden.name = `extra_geo_${input.name.replace(/^extra_/, '')}`;
-      input.parentNode.appendChild(hidden);
-    }
-
-    let timer = null;
-    let seq = 0;
-    let features = [];
-
+    const baseOptions = {
+      ...options,
+      structured: hidden,
+      syncMaps,
+    };
     const close = () => {
       box.hidden = true;
       box.innerHTML = '';
@@ -65,52 +147,31 @@
     const clear = () => {
       hidden.value = '';
     };
+    let timer = null;
+    let seq = 0;
 
-    const choose = (feature) => {
-      const p = feature.properties || {};
-      const coords = feature.geometry?.coordinates || [];
-      const geo = {
-        label: p.label || '',
-        name: p.name || '',
-        postcode: p.postcode || '',
-        city: String(p.city || '').toUpperCase(),
-        insee: p.citycode || '',
-        lon: coords[0] ?? null,
-        lat: coords[1] ?? null,
-        score: Number(p.score ?? 0),
-      };
-
-      // Format demandé sur une seule ligne : N°, rue, code postal, ville.
-      const fullLine = [geo.name || geo.label, [geo.postcode, geo.city].filter(Boolean).join(' ')]
-        .filter(Boolean)
-        .join(', ');
-      input.value = fullLine;
-      if (options.postal && geo.postcode) options.postal.value = geo.postcode;
-      if (options.city && geo.city) options.city.value = geo.city;
-      hidden.value = JSON.stringify(geo);
-      syncMaps();
-      close();
-      if (typeof options.onSelect === 'function') options.onSelect(geo);
-    };
-
-    const showChoices = (items, exactSingle = false) => {
-      if (exactSingle) {
-        choose(items[0]);
-        return;
+    const runSearch = async (q) => {
+      const current = ++seq;
+      try {
+        const data = await search_french_address(q);
+        if (current !== seq) return;
+        const items = (data.features || []).slice(0, 5);
+        if (items.length === 0) {
+          showNoResult(input, 'Aucune adresse trouvée : précise le code postal ou le nom de la commune.');
+          return;
+        }
+        if (items.length === 1 && Number(items[0].properties?.score ?? 0) > 0.8) {
+          applyFeature(items[0], input, baseOptions);
+          close();
+        } else {
+          showMultiple(items, input);
+        }
+      } catch {
+        showNoResult(
+          input,
+          'Recherche d’adresse momentanément indisponible : réessaie ou précise le code postal / la commune. Aucune adresse n’a été devinée.',
+        );
       }
-      features = items;
-      box.innerHTML =
-        '<li class="none">Plusieurs adresses possibles :</li>' +
-        items
-          .map((f, i) => {
-            const p = f.properties || {};
-            return (
-              `<li role="option" data-i="${i}"><strong>${i + 1}. ${esc(p.name || p.label || '')}</strong>` +
-              `<small>${esc([p.postcode, String(p.city || '').toUpperCase()].filter(Boolean).join(' · '))}</small></li>`
-            );
-          })
-          .join('');
-      box.hidden = false;
     };
 
     input.addEventListener('input', () => {
@@ -121,50 +182,27 @@
         close();
         return;
       }
-      timer = setTimeout(async () => {
-        const current = ++seq;
-        try {
-          const r = await fetch(API + encodeURIComponent(q));
-          if (!r.ok) throw new Error('ban');
-          const data = await r.json();
-          if (current !== seq) return;
-          const items = (data.features || []).slice(0, 5);
-          if (items.length === 0) {
-            features = [];
-            box.innerHTML =
-              '<li class="none">Aucune adresse trouvée : précise le code postal ou le nom de la commune.</li>';
-            box.hidden = false;
-            return;
-          }
-          const top = Number(items[0].properties?.score ?? 0);
-          if (items.length === 1 && top > 0.8) {
-            showChoices(items, true);
-          } else {
-            showChoices(items, false);
-          }
-        } catch {
-          features = [];
-          box.innerHTML =
-            '<li class="none">Recherche d’adresse momentanément indisponible : réessaie ou précise le code postal / la commune. Aucune adresse n’a été devinée.</li>';
-          box.hidden = false;
-        }
-      }, 300);
+      timer = setTimeout(() => runSearch(q), 300);
     });
 
     box.addEventListener('mousedown', (event) => {
       const item = event.target.closest('li[data-i]');
       if (!item) return;
       event.preventDefault();
-      const feature = features[Number(item.dataset.i)];
-      if (feature) choose(feature);
+      const feature = (box.features || [])[Number(item.dataset.i)];
+      if (feature) {
+        applyFeature(feature, input, baseOptions);
+        close();
+      }
     });
 
     input.addEventListener('keydown', (event) => {
-      if (box.hidden || !features.length) return;
+      if (box.hidden || !(box.features || []).length) return;
       const num = Number(event.key);
-      if (num >= 1 && num <= features.length) {
+      if (num >= 1 && num <= box.features.length) {
         event.preventDefault();
-        choose(features[num - 1]);
+        applyFeature(box.features[num - 1], input, baseOptions);
+        close();
       } else if (event.key === 'Escape') {
         close();
       }
@@ -172,6 +210,42 @@
 
     input.addEventListener('blur', () => setTimeout(close, 220));
     syncMaps();
+  }
+
+  /**
+   * Extrait une adresse d'un texte libre, appelle obligatoirement
+   * search_french_address et remplit le champ cible après validation.
+   */
+  async function resolveText(text, input, options = {}) {
+    if (!input) return;
+    const extracted = extractFrenchAddress(text);
+    if (!extracted) return;
+    const box = ensureDropdown(input);
+    const hidden = options.structured || input.parentNode.querySelector('input[type="hidden"][name^="extra_geo_"]');
+    const fieldWrap = input.closest('.field, .rw-f') || input.parentNode;
+    const mapsLink = fieldWrap.querySelector('[data-maps-link]');
+    const syncMaps = () => {
+      if (!mapsLink) return;
+      const q = input.value.trim();
+      mapsLink.href = q
+        ? 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(q)
+        : '#';
+      mapsLink.hidden = !q;
+    };
+    const baseOptions = { ...options, structured: hidden, syncMaps };
+    try {
+      const data = await search_french_address(extracted);
+      const items = (data.features || []).slice(0, 5);
+      if (items.length === 0) {
+        showNoResult(input, 'Aucune adresse trouvée : précise le code postal ou le nom de la commune.');
+      } else if (items.length === 1 && Number(items[0].properties?.score ?? 0) > 0.8) {
+        applyFeature(items[0], input, baseOptions);
+      } else {
+        showMultiple(items, input);
+      }
+    } catch {
+      showNoResult(input, 'Recherche d’adresse momentanément indisponible. Aucune adresse n’a été devinée.');
+    }
   }
 
   function setup(root, options = {}) {
@@ -188,5 +262,11 @@
     }
   }
 
-  window.GreenfloreAddress = { setup, attach };
+  window.GreenfloreAddress = {
+    setup,
+    attach,
+    search_french_address,
+    extractFrenchAddress,
+    resolveText,
+  };
 })();

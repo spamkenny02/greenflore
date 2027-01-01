@@ -633,6 +633,20 @@
       syncMaps();
     }
 
+    // Extracteur : si une adresse est mentionnée dans la précision,
+    // elle est obligatoirement vérifiée via search_french_address (BAN).
+    const precision = form.querySelector('input[name="objective"]');
+    if (precision && addressInput) {
+      let extractTimer = null;
+      precision.addEventListener('input', () => {
+        clearTimeout(extractTimer);
+        if (!window.GreenfloreAddress?.extractFrenchAddress(precision.value)) return;
+        extractTimer = setTimeout(() => {
+          window.GreenfloreAddress.resolveText(precision.value, addressInput);
+        }, 400);
+      });
+    }
+
     const responsible = form.querySelector('[data-responsible-select]');
     const newEmployee = form.querySelector('[data-new-employee-input]');
     if (responsible && newEmployee) {
