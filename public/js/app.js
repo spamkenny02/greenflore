@@ -714,6 +714,41 @@
         popover.style.top = `${Math.min(window.innerHeight - height - 12, Math.max(12, event.clientY - 24))}px`;
       };
 
+      // La fenêtre volante est déplaçable en saisissant son en-tête.
+      const dialogHead = dialog?.querySelector('.intervention-dialog__head');
+      if (dialogHead && dialog) {
+        let drag = null;
+        dialogHead.addEventListener('pointerdown', (event) => {
+          if (event.button !== 0 || event.target.closest('button')) return;
+          const rect = dialog.getBoundingClientRect();
+          drag = { id: event.pointerId, dx: event.clientX - rect.left, dy: event.clientY - rect.top };
+          dialog.classList.add('is-anchored');
+          try {
+            dialogHead.setPointerCapture(event.pointerId);
+          } catch {
+            // Capture indisponible : le déplacement reste possible sur l'en-tête.
+          }
+        });
+        dialogHead.addEventListener('pointermove', (event) => {
+          if (!drag) return;
+          const width = dialog.offsetWidth;
+          const height = dialog.offsetHeight;
+          dialog.style.left = `${Math.max(12, Math.min(window.innerWidth - width - 12, event.clientX - drag.dx))}px`;
+          dialog.style.top = `${Math.max(12, Math.min(window.innerHeight - height - 12, event.clientY - drag.dy))}px`;
+        });
+        const endDrag = (event) => {
+          if (!drag) return;
+          try {
+            dialogHead.releasePointerCapture(event.pointerId);
+          } catch {
+            // Déjà relâché.
+          }
+          drag = null;
+        };
+        dialogHead.addEventListener('pointerup', endDrag);
+        dialogHead.addEventListener('pointercancel', endDrag);
+      }
+
       const anchorDialog = (event) => {
         if (!dialog) return;
         if (!event) {

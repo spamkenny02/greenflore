@@ -2672,8 +2672,17 @@ select { cursor: pointer; }
 .text-orange { color: #E8590C; }
 
 /* Fenêtre volante compacte « Nouvelle intervention » */
-.intervention-dialog { width: min(580px, calc(100vw - 24px)); }
-.intervention-dialog__body { padding: 14px 18px 16px; max-height: calc(90vh - 54px); }
+.intervention-dialog {
+  width: min(580px, calc(100vw - 24px));
+  max-height: min(76vh, 620px);
+}
+.intervention-dialog__head { cursor: move; user-select: none; touch-action: none; }
+.intervention-dialog__head .icon-btn { cursor: pointer; }
+.intervention-dialog__body {
+  padding: 14px 18px 16px;
+  max-height: min(calc(76vh - 110px), 510px);
+  overflow: auto;
+}
 .intervention-modal__form .modal-title-wrap { margin-bottom: 12px; }
 .modal-title-input {
   width: 100%;
