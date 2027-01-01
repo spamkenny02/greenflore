@@ -99,6 +99,33 @@ export function createWebApp(ctx: AppContext): express.Express {
   app.use(feedRouter(ctx));
 
   app.use(createRequireAuth(ctx));
+
+  // ProxySame-origin vers l'API Adresse officielle (BAN) :
+  // évite tout blocage réseau/CSP côté navigateur, sans clé API.
+  app.get('/api/address/search', async (req: Request, res: Response) => {
+    const q = typeof req.query.q === 'string' ? req.query.q.trim() : '';
+    if (q.length < 3) {
+      res.json({ type: 'FeatureCollection', features: [] });
+      return;
+    }
+    try {
+      const response = await fetch(
+        'https://api-adresse.data.gouv.fr/search/?limit=5&autocomplete=1&q=' +
+          encodeURIComponent(q),
+      );
+      if (!response.ok) throw new Error('BAN indisponible');
+      const data = (await response.json()) as {
+        features?: Array<{ properties?: { postcode?: string } }>;
+      };
+      const features = (data.features ?? []).filter((feature) =>
+        /^\d{5}$/.test(String(feature.properties?.postcode ?? '')),
+      );
+      res.json({ type: 'FeatureCollection', features });
+    } catch {
+      res.status(502).json({ type: 'FeatureCollection', features: [] });
+    }
+  });
+
   app.use(employeePhotoRouter(ctx));
 
   // Les comptes « lecteur » ne peuvent rien modifier.

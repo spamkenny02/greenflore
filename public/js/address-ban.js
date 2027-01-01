@@ -3,7 +3,8 @@
  * Toute adresse mentionnée passe obligatoirement par search_french_address().
  */
 (() => {
-  const API = 'https://api-adresse.data.gouv.fr/search/?limit=5&autocomplete=1&q=';
+  // Proxy même origine vers https://api-adresse.data.gouv.fr (BAN, France uniquement).
+  const API = '/api/address/search?q=';
 
   const esc = (s) =>
     String(s ?? '').replace(/[&<>"']/g, (c) =>
