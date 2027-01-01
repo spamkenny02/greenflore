@@ -2724,3 +2724,48 @@ select { cursor: pointer; }
   background: var(--panel);
   border-top: 1px solid var(--line);
 }
+
+/* Champ « Ajouter un lieu » façon Google Agenda : icône + saisie épurée */
+.location-field { margin: 2px 0; }
+.location-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.location-row:focus-within {
+  border-color: var(--lime);
+  box-shadow: 0 0 0 3px var(--lime-soft);
+}
+.location-row__icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  color: var(--muted);
+}
+.location-row__icon svg { width: 20px; height: 20px; }
+.location-row input[type="text"] {
+  flex: 1;
+  min-width: 0;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: 500 13.5px/1.4 var(--font);
+}
+.location-row input[type="text"]:focus { outline: none; background: transparent; }
+.location-row input[type="text"]::placeholder { color: var(--muted-2); font-weight: 400; }
+.location-row__maps { flex: none; white-space: nowrap; }
+.location-row .address-suggestions {
+  top: calc(100% + 6px);
+  left: -10px;
+  width: min(380px, calc(100% + 20px));
+  z-index: 40;
+}
