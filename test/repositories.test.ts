@@ -138,7 +138,7 @@ test('gère les collaborateurs et leur dossier', () => {
   const karim = employees.create({
     firstName: 'Karim',
     lastName: 'Petit',
-    tone: 4,
+    tone: 14,
     active: false,
     licenseCategories: [],
     licenseNumber: null,
@@ -161,6 +161,7 @@ test('gère les collaborateurs et leur dossier', () => {
   assert.deepEqual(employees.get(julien.id)?.license_categories, ['B', 'BE']);
   assert.equal(employees.get(julien.id)?.can_drive, true);
   assert.equal(employees.get(karim.id)?.manager_name, 'Julien Martin');
+  assert.equal(employees.get(karim.id)?.tone, 14);
   assert.equal(employees.get(julien.id)?.photo, null);
   employees.updatePhoto(julien.id, 'abcdef0123456789abcdef0123456789.jpg');
   assert.equal(employees.get(julien.id)?.photo, 'abcdef0123456789abcdef0123456789.jpg');

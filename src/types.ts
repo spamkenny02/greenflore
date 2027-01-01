@@ -152,6 +152,30 @@ export const LICENSE_CATEGORIES = [
 ] as const;
 export type LicenseCategory = (typeof LICENSE_CATEGORIES)[number];
 
+/** 20 teintes de cartes / vignettes collaborateurs. */
+export const EMPLOYEE_TONES = [
+  { value: 0, label: 'Jaune', hex: '#f7e3a3', border: '#dfc46a' },
+  { value: 1, label: 'Rose', hex: '#f4bcbc', border: '#df8f8f' },
+  { value: 2, label: 'Vert', hex: '#cfe6bd', border: '#a5cc8f' },
+  { value: 3, label: 'Bleu', hex: '#c3d9ef', border: '#93b5d8' },
+  { value: 4, label: 'Violet', hex: '#e4ccef', border: '#c49cd8' },
+  { value: 5, label: 'Orange', hex: '#f6d2ae', border: '#e0ac7a' },
+  { value: 6, label: 'Corail', hex: '#f7c4b8', border: '#e09585' },
+  { value: 7, label: 'Menthe', hex: '#c4e9d8', border: '#8ec9ae' },
+  { value: 8, label: 'Ciel', hex: '#c2e3ee', border: '#88bfd4' },
+  { value: 9, label: 'Lavande', hex: '#d7d2f0', border: '#aea5db' },
+  { value: 10, label: 'Saumon', hex: '#f8cdbd', border: '#e39e8a' },
+  { value: 11, label: 'Citron', hex: '#e9efad', border: '#cdd67b' },
+  { value: 12, label: 'Turquoise', hex: '#bfe4df', border: '#89c6bf' },
+  { value: 13, label: 'Pêche', hex: '#f9d9be', border: '#e5b48e' },
+  { value: 14, label: 'Amande', hex: '#eadfc3', border: '#cfc09b' },
+  { value: 15, label: 'Lilas', hex: '#ebd0e6', border: '#cf9fc6' },
+  { value: 16, label: 'Émeraude', hex: '#b9dfc3', border: '#86c19a' },
+  { value: 17, label: 'Azur', hex: '#c5d7f6', border: '#95b0e3' },
+  { value: 18, label: 'Abricot', hex: '#f5d3a5', border: '#e0af74' },
+  { value: 19, label: 'Sauge', hex: '#d5e2c4', border: '#afc494' },
+] as const;
+
 export interface Employee {
   id: number;
   name: string;

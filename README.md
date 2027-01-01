@@ -347,7 +347,7 @@ Le menu **Collaborateurs** (visible uniquement pour les administrateurs, `/admin
 
 Il gère aussi l'**équipe** :
 
-- **collaborateurs** : **photo de vignette** (depuis l'ordinateur, la photothèque du téléphone ou l'appareil photo via `capture="environment"` ; téléversement immédiat après sélection, JPEG/PNG/WebP 8 Mo max, stockée dans `data/uploads`), prénom, nom, couleur (non modifiable par le collaborateur), actif/inactif ;
+- **collaborateurs** : **couleur parmi 20 teintes** présentées sous forme de ronds colorés dans l'encart « Identité » (migration 016), **photo de vignette** (depuis l'ordinateur, la photothèque du téléphone ou l'appareil photo via `capture="environment"` ; téléversement immédiat après sélection, JPEG/PNG/WebP 8 Mo max, stockée dans `data/uploads`), prénom, nom, couleur (non modifiable par le collaborateur), actif/inactif ;
 - **permis** : catégories (B, B1, B96, BE, C, C1, CE, C1E, D, DE, D1, D1E), numéro, autorisation de conduire ;
 - **e-mails** professionnel et personnel, avec envoi d'un message depuis la boîte SMTP configurée ;
 - **fonction** : administrateur, conducteur de travaux, chef d'équipe, ouvrier, apprenti, autre (précisée) ;
@@ -404,7 +404,7 @@ src/
   validation.ts       schémas Zod de toutes les entrées
   errors.ts           AppError et conversion des messages
   logger.ts           journalisation horodatée
-  db/database.ts      connexion SQLite (WAL) et migrations 001 → 015
+  db/database.ts      connexion SQLite (WAL) et migrations 001 → 016
   repositories/
     client-repository.ts, client-contact-repository.ts, intervention-repository.ts,
     intervention-photo-repository.ts, employee-repository.ts, vehicle-repository.ts,
@@ -562,6 +562,7 @@ Cette section est destinée à un nouveau développeur ou à un LLM reprenant le
 | 013 | `users.can_write_report` ; tables `visit_reports` (`client_id`, `state` JSON, `created_by`, timestamps) et `visit_report_photos` (`zone_id`, `filename`, `caption`, cascade) |
 | 014 | `clients.extra` (JSON des champs spécifiques au type de client du formulaire Canva) |
 | 015 | `employees.photo` (nom du fichier de vignette dans `data/uploads`) |
+| 016 | Reconstruction de `employees` : `tone` étendu à `0..19` (20 couleurs, sélecteur en ronds colorés) |
 
 **Conventions de stockage** : montants en **centimes**, durées en **minutes**, dates en ISO `AAAA-MM-JJ`, instants en ISO UTC (`DateTime.toUTC().toISO()`), horaires locaux `HH:mm` au quart d'heure, signatures en data URLs, coordonnées JSON dans `app_settings` et `custom_fields`. `reference` (n° client) n'est **pas unique** (le CSV historique contient deux n° 11).
 
@@ -629,7 +630,7 @@ docker compose logs -f
 curl http://127.0.0.1:3001/health
 ```
 
-**Migration d'une installation existante** : arrêter (`docker compose stop field`), sauvegarder `data/` + `config/app.yaml`, `docker compose up -d --build` (les migrations 001→015 s'appliquent au démarrage), vérifier les logs et `/health`. Pour restaurer sur une autre machine, le clone apporte déjà `data/5customs-field.sqlite` ; copier en plus `data/uploads/` (photos), `data/imports/` si besoin et `config/app.yaml` (jamais versionné). Pour publier une nouvelle version de la base : `docker compose stop field`, `npm run backup-db`, `git add data/5customs-field.sqlite && git commit && git push`, `docker compose start field`.
+**Migration d'une installation existante** : arrêter (`docker compose stop field`), sauvegarder `data/` + `config/app.yaml`, `docker compose up -d --build` (les migrations 001→016 s'appliquent au démarrage), vérifier les logs et `/health`. Pour restaurer sur une autre machine, le clone apporte déjà `data/5customs-field.sqlite` ; copier en plus `data/uploads/` (photos), `data/imports/` si besoin et `config/app.yaml` (jamais versionné). Pour publier une nouvelle version de la base : `docker compose stop field`, `npm run backup-db`, `git add data/5customs-field.sqlite && git commit && git push`, `docker compose start field`.
 
 ## 7. Vérification et recette
 

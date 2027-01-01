@@ -1,7 +1,7 @@
 import type { NextFunction, Request, Response } from 'express';
 import type { AppContext } from '../context.js';
 import type { Intervention } from '../types.js';
-import { LICENSE_CATEGORIES, VEHICLE_TYPES } from '../types.js';
+import { EMPLOYEE_TONES, LICENSE_CATEGORIES, VEHICLE_TYPES } from '../types.js';
 import { formatCents } from '../util/data.js';
 import { CLIENT_KIND_LABELS } from '../util/client-kind.js';
 import {
@@ -74,14 +74,7 @@ export function createLocalsMiddleware(ctx: AppContext) {
     res.locals.employees = employees;
     res.locals.canManageEmployee = (employeeId: number | null) =>
       canManageEmployee(currentUser, employeeId, employees);
-    res.locals.employeeTones = [
-      { value: 0, label: 'Jaune' },
-      { value: 1, label: 'Rose' },
-      { value: 2, label: 'Vert' },
-      { value: 3, label: 'Bleu' },
-      { value: 4, label: 'Violet' },
-      { value: 5, label: 'Orange' },
-    ];
+    res.locals.employeeTones = EMPLOYEE_TONES;
     res.locals.licenseCategories = LICENSE_CATEGORIES;
     res.locals.vehicleTypes = VEHICLE_TYPES;
     res.locals.employeeFunctionMeta = {

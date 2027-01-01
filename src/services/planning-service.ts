@@ -9,7 +9,7 @@ import {
   type WeekRange,
 } from '../util/dates.js';
 
-const TONE_COUNT = 6;
+const TONE_COUNT = 20;
 
 /** Premier nom d'intervenant, utilisé pour la couleur de la carte. */
 export function employeeName(workers: string | null): string | null {

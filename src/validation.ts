@@ -164,7 +164,7 @@ export const employeeInputSchema = z.object({
     .trim()
     .min(1, 'Le nom est obligatoire.')
     .max(80, 'Le nom ne peut pas dépasser 80 caractères.'),
-  tone: z.number().int().min(0).max(5),
+  tone: z.number().int().min(0).max(19),
   active: z.boolean(),
   licenseCategories: z.array(z.enum(LICENSE_CATEGORIES)).max(12),
   licenseNumber: nullableText(40),

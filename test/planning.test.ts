@@ -58,7 +58,7 @@ test('couleur stable par intervenant et bornes horaires', () => {
   assert.equal(toneForEmployee(null), -1);
   assert.equal(toneForEmployee('julien', [{ name: 'Julien', tone: 4 }]), 4);
   const tone = toneForEmployee('Julien');
-  assert.ok(tone >= 0 && tone < 6);
+  assert.ok(tone >= 0 && tone < 20);
 
   const week = weekRange('2026-10-26', ZONE);
   const planning = buildWeekPlanning(

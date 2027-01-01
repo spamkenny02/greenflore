@@ -821,7 +821,7 @@ export function parseEmployeeForm(
 
   const errors: Record<string, string> = {};
   const tone = toInt(values.tone);
-  if (tone === null || tone < 0 || tone > 5) errors.tone = 'Couleur invalide.';
+  if (tone === null || tone < 0 || tone > 19) errors.tone = 'Couleur invalide.';
   const managerId = values.managerId ? toInt(values.managerId) : null;
   if (values.managerId && managerId === null) errors.managerId = 'Responsable invalide.';
   const userId = values.userId ? toInt(values.userId) : null;

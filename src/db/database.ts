@@ -341,6 +341,56 @@ export const MIGRATIONS: string[] = [
   `
   ALTER TABLE employees ADD COLUMN photo TEXT;
   `,
+  // 016 : 20 couleurs possibles pour les collaborateurs (au lieu de 6).
+  // SQLite ne modifie pas un CHECK : reconstruction de la table.
+  `
+  --@foreign_keys_off
+  CREATE TABLE employees_new (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    first_name TEXT,
+    last_name TEXT,
+    tone INTEGER NOT NULL DEFAULT 0 CHECK (tone BETWEEN 0 AND 19),
+    active INTEGER NOT NULL DEFAULT 1,
+    license_categories TEXT NOT NULL DEFAULT '[]',
+    license_number TEXT,
+    email_pro TEXT,
+    email_personal TEXT,
+    function TEXT NOT NULL DEFAULT 'ouvrier'
+      CHECK (function IN ('administrateur','conducteur_travaux','chef_equipe','ouvrier','apprenti','autre')),
+    function_other TEXT,
+    manager_id INTEGER REFERENCES employees(id) ON DELETE SET NULL,
+    user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    can_schedule INTEGER NOT NULL DEFAULT 0,
+    can_fill_report INTEGER NOT NULL DEFAULT 1,
+    can_send_client_email INTEGER NOT NULL DEFAULT 0,
+    can_drive INTEGER NOT NULL DEFAULT 0,
+    photo TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );
+
+  INSERT INTO employees_new (
+    id, name, first_name, last_name, tone, active, license_categories, license_number,
+    email_pro, email_personal, function, function_other, manager_id, user_id,
+    can_schedule, can_fill_report, can_send_client_email, can_drive, photo,
+    created_at, updated_at
+  )
+  SELECT
+    id, name, first_name, last_name, tone, active, license_categories, license_number,
+    email_pro, email_personal, function, function_other, manager_id, user_id,
+    can_schedule, can_fill_report, can_send_client_email, can_drive, photo,
+    created_at, updated_at
+  FROM employees;
+
+  DROP TABLE employees;
+  ALTER TABLE employees_new RENAME TO employees;
+
+  CREATE UNIQUE INDEX IF NOT EXISTS idx_employees_name
+    ON employees(name COLLATE NOCASE);
+  CREATE UNIQUE INDEX IF NOT EXISTS idx_employees_user
+    ON employees(user_id) WHERE user_id IS NOT NULL;
+  `,
 ];
 
 export type Database = DatabaseSync;
