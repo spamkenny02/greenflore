@@ -2328,16 +2328,23 @@ select { cursor: pointer; }
   overflow: auto;
 }
 .address-suggestions li {
-  padding: 5px 8px;
+  padding: 6px 9px;
   border-radius: 6px;
-  font-size: 12px;
-  line-height: 1.3;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.4;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   cursor: pointer;
 }
 .address-suggestions li:hover { background: var(--lime-soft); }
-.address-suggestions li strong,
-.address-suggestions li small { display: block; }
-.address-suggestions li small { font-size: 10.5px; color: var(--muted); margin-top: 1px; }
+form[data-client-form] .address-suggestions,
+.intervention-dialog .address-suggestions {
+  top: auto;
+  bottom: calc(100% + 4px);
+}
 .address-map-link {
   display: inline-flex;
   align-items: center;
@@ -2764,7 +2771,8 @@ select { cursor: pointer; }
 .location-row input[type="text"]::placeholder { color: var(--muted-2); font-weight: 400; }
 .location-row__maps { flex: none; white-space: nowrap; }
 .location-row .address-suggestions {
-  top: calc(100% + 6px);
+  top: auto;
+  bottom: calc(100% + 6px);
   left: -10px;
   width: min(380px, calc(100% + 20px));
   z-index: 40;

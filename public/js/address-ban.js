@@ -72,10 +72,11 @@
       box.features
         .map((f, i) => {
           const p = f.properties || {};
-          return (
-            `<li role="option" data-i="${i}"><strong>${i + 1}. ${esc(p.name || p.label || '')}</strong>` +
-            `<small>${esc([p.postcode, String(p.city || '').toUpperCase()].filter(Boolean).join(' · '))}</small></li>`
-          );
+          const city = String(p.city || '').toUpperCase();
+          const line = [p.name || p.label || '', [p.postcode, city].filter(Boolean).join(' ')]
+            .filter(Boolean)
+            .join(', ');
+          return `<li role="option" data-i="${i}">${i + 1}. ${esc(line)}</li>`;
         })
         .join('');
     box.hidden = false;
