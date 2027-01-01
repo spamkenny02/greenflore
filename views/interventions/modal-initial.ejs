@@ -6,6 +6,7 @@
   data-clients="<%= JSON.stringify(clientsData) %>"
 >
   <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <input type="hidden" name="return_to" value="planning">
 
   <% if (clients.length === 0) { %>
     <div class="alert alert--warning">

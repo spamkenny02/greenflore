@@ -166,6 +166,7 @@ function renderInterventionForm(
     errors?: Record<string, string>;
     status?: number;
     partial?: 'modal-initial' | 'form-body';
+    returnTo?: unknown;
   },
 ): void {
   const clients = ctx.clients.list();
@@ -180,6 +181,8 @@ function renderInterventionForm(
     intervention: options.intervention,
     values: options.values,
     errors: options.errors ?? {},
+    fromModal: Boolean(options.partial),
+    returnTo: options.returnTo,
     action:
       options.mode === 'new'
         ? '/interventions'
@@ -234,6 +237,19 @@ function prepareBody(ctx: AppContext, raw: Record<string, unknown>): Record<stri
   }
 
   return body;
+}
+
+/** Retour au planning (semaine de l'intervention) pour les formulaires en fenêtre volante. */
+function afterInterventionSave(
+  body: Record<string, unknown>,
+  scheduledAt: string,
+  fallback: string,
+  timezone: string,
+): string {
+  if (body.return_to === 'planning') {
+    return `/planning?week=${weekRange(scheduledAt, timezone).key}`;
+  }
+  return fallback;
 }
 
 /** Conserve l'état « fait » des points déjà cochés quand on réenregistre le formulaire. */
@@ -684,6 +700,7 @@ export function planningRouter(ctx: AppContext): Router {
         intervention: null,
         values: parsed.values,
         errors,
+        returnTo: (req.body as Record<string, unknown>).return_to,
         status: 422,
       });
       return;
@@ -696,7 +713,14 @@ export function planningRouter(ctx: AppContext): Router {
       `intervention #${intervention.id} · ${intervention.title}`,
     );
     setFlash(req, 'success', `Intervention « ${intervention.title} » planifiée.`);
-    res.redirect(`/interventions/${intervention.id}`);
+    res.redirect(
+      afterInterventionSave(
+        req.body as Record<string, unknown>,
+        intervention.scheduled_at,
+        `/interventions/${intervention.id}`,
+        timezone,
+      ),
+    );
   });
 
   router.get('/interventions/:id', (req: Request, res: Response) => {
@@ -781,6 +805,7 @@ export function planningRouter(ctx: AppContext): Router {
         intervention,
         values: parsed.values,
         errors,
+        returnTo: (req.body as Record<string, unknown>).return_to,
         status: 422,
       });
       return;
@@ -798,7 +823,14 @@ export function planningRouter(ctx: AppContext): Router {
       `intervention #${updated.id} · ${updated.title}`,
     );
     setFlash(req, 'success', `Intervention « ${updated.title} » mise à jour.`);
-    res.redirect(`/interventions/${updated.id}`);
+    res.redirect(
+      afterInterventionSave(
+        req.body as Record<string, unknown>,
+        updated.scheduled_at,
+        `/interventions/${updated.id}`,
+        timezone,
+      ),
+    );
   });
 
   router.post('/interventions/:id/status', (req: Request, res: Response) => {
