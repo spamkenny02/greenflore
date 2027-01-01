@@ -201,7 +201,7 @@
         <div>
           <dt><%= GEO_LABELS[entry.field] || extraLabel(entry.field) || entry.field %></dt>
           <dd>
-            <%= g.label %>
+            <%= [g.name || g.label, [g.postcode, g.city].filter(Boolean).join(' ')].filter(Boolean).join(', ') %>
             <% if (g.name) { %> · N° et voie : <%= g.name %><% } %>
             <% if (g.postcode || g.city) { %> · <%= g.postcode || '' %> <%= g.city || '' %><% } %>
             <% if (g.lat !== null && g.lon !== null) { %>

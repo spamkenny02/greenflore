@@ -74,8 +74,11 @@
         score: Number(p.score ?? 0),
       };
 
-      // Numéro + nom de la voie uniquement dans le champ adresse.
-      input.value = geo.name || geo.label;
+      // Format demandé sur une seule ligne : N°, rue, code postal, ville.
+      const fullLine = [geo.name || geo.label, [geo.postcode, geo.city].filter(Boolean).join(' ')]
+        .filter(Boolean)
+        .join(', ');
+      input.value = fullLine;
       if (options.postal && geo.postcode) options.postal.value = geo.postcode;
       if (options.city && geo.city) options.city.value = geo.city;
       hidden.value = JSON.stringify(geo);

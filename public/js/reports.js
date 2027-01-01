@@ -605,7 +605,9 @@
       postal: null,
       city: null,
       onSelect: (geo) => {
-        S.info.adresse = geo.name || geo.label;
+        S.info.adresse = [geo.name || geo.label, [geo.postcode, geo.city].filter(Boolean).join(' ')]
+          .filter(Boolean)
+          .join(', ');
         save();
       },
     });
