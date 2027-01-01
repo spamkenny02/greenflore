@@ -9,15 +9,6 @@
       ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
     );
 
-  function structuredHtml(geo) {
-    return (
-      '• Adresse complète : ' + esc(geo.name || geo.label) +
-      '<br>• Code postal : ' + esc(geo.postcode || '—') +
-      '<br>• Ville : ' + esc(geo.city || '—') +
-      '<br>• Code INSEE : ' + esc(geo.insee || '—')
-    );
-  }
-
   /**
    * @param {HTMLInputElement} input champ d'adresse
    * @param {object} options { postal, city, structured, onSelect }
@@ -30,11 +21,6 @@
     box.className = 'address-suggestions';
     box.hidden = true;
     input.parentNode.appendChild(box);
-
-    const meta = document.createElement('div');
-    meta.className = 'address-meta';
-    meta.hidden = true;
-    input.parentNode.appendChild(meta);
 
     let hidden = null;
     if (options.structured) {
@@ -56,8 +42,6 @@
     };
     const clear = () => {
       hidden.value = '';
-      meta.hidden = true;
-      meta.innerHTML = '';
     };
 
     const choose = (feature) => {
@@ -82,8 +66,6 @@
       if (options.postal && geo.postcode) options.postal.value = geo.postcode;
       if (options.city && geo.city) options.city.value = geo.city;
       hidden.value = JSON.stringify(geo);
-      meta.innerHTML = structuredHtml(geo);
-      meta.hidden = false;
       close();
       if (typeof options.onSelect === 'function') options.onSelect(geo);
     };
