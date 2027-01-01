@@ -2545,7 +2545,26 @@ select { cursor: pointer; }
   font-size: 13px;
   color: var(--text);
 }
-.slot-popover__actions { display: grid; gap: 8px; }
+.slot-popover__actions { display: flex; gap: 8px; }
+.slot-popover__btn {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--bg-soft);
+  color: var(--text);
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, transform 0.15s;
+}
+.slot-popover__btn svg { width: 20px; height: 20px; }
+.slot-popover__btn:hover { border-color: var(--lime); background: var(--lime-soft); transform: translateY(-1px); }
+.slot-popover__btn--primary { background: var(--lime); border-color: var(--lime); color: #fff; }
+.slot-popover__btn--primary:hover { background: #267837; }
+.slot-popover__btn--danger { color: var(--red); }
+.slot-popover__btn--danger:hover { border-color: var(--red); background: var(--red-soft); }
 
 .intervention-dialog {
   width: min(760px, calc(100vw - 28px));

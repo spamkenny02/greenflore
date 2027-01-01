@@ -139,7 +139,7 @@
   </div>
 <% } %>
 
-<p class="hint week-hint"><%= canEdit ? "Clique sur une plage vide du calendrier pour créer une intervention (1 h par défaut). Glisse une carte pour la déplacer et tire la poignée du bas pour ajuster la durée (souris ou stylet). Sur mobile, touche une carte pour ouvrir la fiche." : "Touche une carte pour ouvrir la fiche." %></p>
+<p class="hint week-hint"><%= canEdit ? "Clique sur une plage vide pour créer une intervention (1 h par défaut), ou sur une intervention pour la modifier, remplir son bon ou la supprimer. Glisse une carte pour la déplacer et tire la poignée du bas pour ajuster la durée (souris ou stylet)." : "Touche une carte pour ouvrir la fiche." %></p>
 
 <div class="week-tools">
   <details class="panel">
@@ -281,12 +281,24 @@
   </div>
 
   <div class="slot-dialog__menu">
-    <a class="btn btn--ghost btn--sm" href="#" data-slot-edit-link>✎ Modifier</a>
-    <button type="button" class="btn btn--ghost btn--sm" data-slot-edit-block hidden>✎ Modifier</button>
+    <a class="slot-popover__btn" href="#" data-slot-edit-link aria-label="Modifier" title="Modifier">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M4 20h4l10.5-10.5a2.12 2.12 0 0 0-3-3L5 17v3Z"/><path d="m13.5 6.5 4 4"/>
+      </svg>
+    </a>
+    <button type="button" class="slot-popover__btn" data-slot-edit-block aria-label="Modifier" title="Modifier" hidden>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M4 20h4l10.5-10.5a2.12 2.12 0 0 0-3-3L5 17v3Z"/><path d="m13.5 6.5 4 4"/>
+      </svg>
+    </button>
     <form method="post" action="#" data-slot-delete-form data-confirm="Supprimer cette plage horaire ?">
       <input type="hidden" name="_csrf" value="<%= csrfToken %>">
       <input type="hidden" name="week" value="<%= week.key %>">
-      <button class="btn btn--danger btn--sm" type="submit">🗑 Supprimer</button>
+      <button class="slot-popover__btn slot-popover__btn--danger" type="submit" aria-label="Supprimer" title="Supprimer">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 7h16M10 4h4M6 7l1 13h10l1-13M10 11v6M14 11v6"/>
+        </svg>
+      </button>
     </form>
   </div>
 
@@ -345,8 +357,21 @@
       <button type="button" class="icon-btn" data-slot-popover-close aria-label="Fermer">×</button>
     </div>
     <div class="slot-popover__actions">
-      <button type="button" class="btn btn--ghost btn--sm" data-slot-popover-action="initial">✎ Modifier</button>
-      <button type="button" class="btn btn--primary btn--sm" data-slot-popover-action="bon">📄 Bon d'intervention</button>
+      <button type="button" class="slot-popover__btn" data-slot-popover-action="initial" aria-label="Modifier" title="Modifier">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 20h4l10.5-10.5a2.12 2.12 0 0 0-3-3L5 17v3Z"/><path d="m13.5 6.5 4 4"/>
+        </svg>
+      </button>
+      <button type="button" class="slot-popover__btn slot-popover__btn--primary" data-slot-popover-action="bon" aria-label="Bon d'intervention" title="Bon d'intervention">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/>
+        </svg>
+      </button>
+      <button type="button" class="slot-popover__btn slot-popover__btn--danger" data-slot-popover-action="delete" aria-label="Supprimer" title="Supprimer" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 7h16M10 4h4M6 7l1 13h10l1-13M10 11v6M14 11v6"/>
+        </svg>
+      </button>
     </div>
   </div>
 

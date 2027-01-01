@@ -721,9 +721,18 @@ export function planningRouter(ctx: AppContext): Router {
       return;
     }
 
+    const modal = queryText(req, 'modal') === '1';
+    const view = queryText(req, 'view');
+    const partial = modal
+      ? view === 'bon'
+        ? 'form-body'
+        : 'modal-initial'
+      : undefined;
+
     renderInterventionForm(res, ctx, {
       mode: 'edit',
       intervention,
+      partial,
       values: interventionFormValues(
         intervention,
         timezone,

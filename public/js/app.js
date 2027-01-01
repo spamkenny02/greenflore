@@ -780,26 +780,50 @@
         return;
       }
 
-      // Clic / tap sur une plage vide : petite fenêtre accolée avec
-      // « Modifier » (formulaire initial) et « Bon d'intervention ».
+      // Clic / tap sur une plage vide OU sur une carte : petite fenêtre accolée
+      // avec « Modifier », « Bon d'intervention » et « Supprimer » ( carte existante ).
       const popover = document.querySelector('[data-slot-popover]');
       const dialog = document.querySelector('[data-intervention-dialog]');
       const dialogBody = dialog?.querySelector('[data-intervention-dialog-body]');
       const dialogTitle = dialog?.querySelector('[data-intervention-dialog-title]');
       const popoverTime = popover?.querySelector('[data-slot-popover-time]');
+      const deleteBtn = popover?.querySelector('[data-slot-popover-action="delete"]');
       let selectedAt = '';
+      let selectedInterventionId = '';
+
+      const fmt = (mins) =>
+        `${String(Math.floor(mins / 60)).padStart(2, '0')}:${String(mins % 60).padStart(2, '0')}`;
 
       const closePopover = () => {
         if (popover) popover.hidden = true;
       };
 
+      const showPopover = (event, label, interventionId) => {
+        selectedInterventionId = interventionId || '';
+        if (popoverTime) popoverTime.textContent = label;
+        if (deleteBtn) deleteBtn.hidden = !selectedInterventionId;
+        if (!popover) return;
+        popover.hidden = false;
+        const width = popover.offsetWidth || 160;
+        const height = popover.offsetHeight || 90;
+        popover.style.left = `${Math.min(window.innerWidth - width - 12, Math.max(12, event.clientX + 14))}px`;
+        popover.style.top = `${Math.min(window.innerHeight - height - 12, Math.max(12, event.clientY - 24))}px`;
+      };
+
       const openInterventionModal = async (view) => {
-        if (!dialog || !dialogBody || !selectedAt) return;
+        if (!dialog || !dialogBody || (!selectedAt && !selectedInterventionId)) return;
         closePopover();
-        dialogTitle.textContent = view === 'bon' ? "Bon d'intervention" : 'Nouvelle intervention';
+        dialogTitle.textContent =
+          view === 'bon'
+            ? "Bon d'intervention"
+            : selectedInterventionId
+              ? 'Modifier l’intervention'
+              : 'Nouvelle intervention';
         dialogBody.innerHTML = '<p class="hint">Chargement…</p>';
         try {
-          const url = `/interventions/new?modal=1&view=${encodeURIComponent(view)}&at=${encodeURIComponent(selectedAt)}&duration=60`;
+          const url = selectedInterventionId
+            ? `/interventions/${encodeURIComponent(selectedInterventionId)}/edit?modal=1&view=${encodeURIComponent(view)}`
+            : `/interventions/new?modal=1&view=${encodeURIComponent(view)}&at=${encodeURIComponent(selectedAt)}&duration=60`;
           const response = await fetch(url);
           if (!response.ok) throw new Error('load failed');
           dialogBody.innerHTML = await response.text();
@@ -812,9 +836,30 @@
         }
       };
 
+      const deleteIntervention = async () => {
+        if (!selectedInterventionId) return;
+        if (!window.confirm('Supprimer cette intervention ? Cette action est définitive.')) return;
+        closePopover();
+        try {
+          const response = await fetch(`/interventions/${encodeURIComponent(selectedInterventionId)}/delete`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: new URLSearchParams({ _csrf: csrf }),
+          });
+          if (!response.ok) throw new Error('delete failed');
+          window.location.reload();
+        } catch {
+          window.alert('Suppression impossible. Réessaie.');
+        }
+      };
+
       popover?.querySelector('[data-slot-popover-close]')?.addEventListener('click', closePopover);
       popover?.querySelectorAll('[data-slot-popover-action]').forEach((button) => {
-        button.addEventListener('click', () => openInterventionModal(button.dataset.slotPopoverAction));
+        button.addEventListener('click', () => {
+          const action = button.dataset.slotPopoverAction;
+          if (action === 'delete') deleteIntervention();
+          else openInterventionModal(action);
+        });
       });
       dialog?.querySelector('[data-intervention-dialog-close]')?.addEventListener('click', () => dialog.close());
       dialog?.addEventListener('click', (event) => {
@@ -831,6 +876,20 @@
         }
       });
 
+      // Clic / tap sur une intervention existante : même fenêtre accolée.
+      for (const card of cards) {
+        card.addEventListener('click', (event) => {
+          if (event.target.closest('[data-slot-actions], [data-resize]')) return;
+          event.preventDefault();
+          event.stopPropagation();
+          showPopover(
+            event,
+            `${fmt(Number(card.dataset.start))} – ${fmt(Number(card.dataset.end))}`,
+            card.dataset.id,
+          );
+        });
+      }
+
       for (const column of grid.querySelectorAll('[data-day-column]')) {
         column.classList.add('is-creatable');
         column.addEventListener('click', (event) => {
@@ -842,20 +901,9 @@
             startHour * 60,
             Math.min(endHour * 60 - 60, rawMinutes),
           );
-          const fmt = (mins) =>
-            `${String(Math.floor(mins / 60)).padStart(2, '0')}:${String(mins % 60).padStart(2, '0')}`;
           const time = fmt(startMinutes);
           selectedAt = `${column.dataset.date}T${time}`;
-          if (popoverTime) {
-            popoverTime.textContent = `${time} – ${fmt(startMinutes + 60)} · 1 h`;
-          }
-          if (popover) {
-            popover.hidden = false;
-            const width = popover.offsetWidth || 240;
-            const height = popover.offsetHeight || 110;
-            popover.style.left = `${Math.min(window.innerWidth - width - 12, Math.max(12, event.clientX + 14))}px`;
-            popover.style.top = `${Math.min(window.innerHeight - height - 12, Math.max(12, event.clientY - 24))}px`;
-          }
+          showPopover(event, `${time} – ${fmt(startMinutes + 60)} · 1 h`, '');
         });
       }
 
@@ -964,6 +1012,7 @@
         link?.addEventListener('click', (event) => {
           if (suppressClick) {
             event.preventDefault();
+            event.stopPropagation();
             suppressClick = false;
           }
         });
