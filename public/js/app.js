@@ -790,6 +790,7 @@
       const deleteBtn = popover?.querySelector('[data-slot-popover-action="delete"]');
       let selectedAt = '';
       let selectedInterventionId = '';
+      let selectedObjective = '';
 
       const fmt = (mins) =>
         `${String(Math.floor(mins / 60)).padStart(2, '0')}:${String(mins % 60).padStart(2, '0')}`;
@@ -810,7 +811,22 @@
         popover.style.top = `${Math.min(window.innerHeight - height - 12, Math.max(12, event.clientY - 24))}px`;
       };
 
-      const openInterventionModal = async (view) => {
+      const anchorDialog = (event) => {
+        if (!dialog) return;
+        if (!event) {
+          dialog.classList.remove('is-anchored');
+          dialog.style.left = '';
+          dialog.style.top = '';
+          return;
+        }
+        dialog.classList.add('is-anchored');
+        const width = dialog.offsetWidth || 620;
+        const height = dialog.offsetHeight || 480;
+        dialog.style.left = `${Math.min(window.innerWidth - width - 12, Math.max(12, event.clientX + 24))}px`;
+        dialog.style.top = `${Math.min(window.innerHeight - height - 12, Math.max(12, event.clientY - 40))}px`;
+      };
+
+      const openInterventionModal = async (view, anchorEvent) => {
         if (!dialog || !dialogBody || (!selectedAt && !selectedInterventionId)) return;
         closePopover();
         dialogTitle.textContent =
@@ -823,13 +839,15 @@
         try {
           const url = selectedInterventionId
             ? `/interventions/${encodeURIComponent(selectedInterventionId)}/edit?modal=1&view=${encodeURIComponent(view)}`
-            : `/interventions/new?modal=1&view=${encodeURIComponent(view)}&at=${encodeURIComponent(selectedAt)}&duration=60`;
+            : `/interventions/new?modal=1&view=${encodeURIComponent(view)}&at=${encodeURIComponent(selectedAt)}&duration=60` +
+              (selectedObjective ? `&objective=${encodeURIComponent(selectedObjective)}` : '');
           const response = await fetch(url);
           if (!response.ok) throw new Error('load failed');
           dialogBody.innerHTML = await response.text();
           const form = dialogBody.querySelector('form');
           if (form) initInterventionForm(form);
           if (!dialog.open) dialog.showModal();
+          anchorDialog(anchorEvent);
         } catch {
           dialogBody.innerHTML =
             '<p class="field__error">Impossible d’ouvrir le formulaire. Réessaie.</p>';
@@ -858,7 +876,7 @@
         button.addEventListener('click', () => {
           const action = button.dataset.slotPopoverAction;
           if (action === 'delete') deleteIntervention();
-          else openInterventionModal(action);
+          else openInterventionModal(action, event);
         });
       });
       dialog?.querySelector('[data-intervention-dialog-close]')?.addEventListener('click', () => dialog.close());
@@ -882,6 +900,7 @@
           if (event.target.closest('[data-slot-actions], [data-resize]')) return;
           event.preventDefault();
           event.stopPropagation();
+          selectedObjective = '';
           showPopover(
             event,
             `${fmt(Number(card.dataset.start))} – ${fmt(Number(card.dataset.end))}`,
@@ -902,8 +921,12 @@
             Math.min(endHour * 60 - 60, rawMinutes),
           );
           const time = fmt(startMinutes);
-          selectedAt = `${column.dataset.date}T${time}`;
-          showPopover(event, `${time} – ${fmt(startMinutes + 60)} · 1 h`, '');
+          const day = column.dataset.date;
+          selectedAt = `${day}T${time}`;
+          const [year, month, d] = day.split('-');
+          selectedObjective = `${d}/${month}/${year} ${time}`;
+          selectedInterventionId = '';
+          openInterventionModal('initial', event);
         });
       }
 

@@ -2578,6 +2578,11 @@ select { cursor: pointer; }
   overflow: hidden;
 }
 .intervention-dialog::backdrop { background: rgba(10, 20, 12, 0.5); backdrop-filter: blur(2px); }
+.intervention-dialog.is-anchored {
+  position: fixed;
+  margin: 0;
+  max-width: calc(100vw - 24px);
+}
 .intervention-dialog__head {
   display: flex;
   align-items: center;

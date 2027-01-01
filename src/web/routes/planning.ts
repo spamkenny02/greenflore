@@ -629,6 +629,10 @@ export function planningRouter(ctx: AppContext): Router {
     if (duration && duration >= 15 && duration <= 1440) {
       values.durationMin = String(duration);
     }
+    const objective = queryText(req, 'objective');
+    if (objective) {
+      values.objective = objective.slice(0, 300);
+    }
 
     if (selectedClient) {
       values.clientId = String(selectedClient.id);
