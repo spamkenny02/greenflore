@@ -2,8 +2,29 @@
 
 <%
   // Helpers de champs : obligation configurable par type (orange dans le formulaire).
+  const DIRECT_KEYS = {
+    display_name: 'displayName',
+    contract_number: 'contractNumber',
+    sap_status: 'sapStatus',
+    visits_per_year: 'visitsPerYear',
+    estimated_minutes: 'estimatedMinutes',
+    monthly_amount: 'monthlyAmount',
+    annual_amount: 'annualAmount',
+    contract_started_on: 'contractStartedOn',
+    contract_last_on: 'contractLastOn',
+    contract_review_on: 'contractReviewOn',
+    signed_on: 'signedOn',
+    postal_code: 'postalCode',
+    contact_name: 'contactName',
+    contact_role: 'contactRole',
+    contact_address: 'contactAddress',
+  };
+  const valueKey = (name) => DIRECT_KEYS[name] || name;
   const extraVal = (key) => (values.extra && values.extra[key] !== undefined ? values.extra[key] : '');
-  const directVal = (name) => (values[name] !== undefined ? values[name] : '');
+  const directVal = (name) => {
+    const v = values[valueKey(name)];
+    return v !== undefined ? v : '';
+  };
   let sectionKind = values.kind;
   const reqField = (name) =>
     isClientFieldRequired(sectionKind, name.replace(/^extra_(cs|entc|instc)\d+_/, 'extra_$1_'));
@@ -11,7 +32,9 @@
     ['field', full ? 'field--span2' : '', reqField(name) ? 'field--required' : '', extra].filter(Boolean).join(' ');
   const reqMark = (name) => (reqField(name) ? ' <small class="req">obligatoire</small>' : '');
   const errHtml = (name) =>
-    errors[name] ? `<span class="field__error">${errors[name]}</span>` : '';
+    (errors[name] || errors[valueKey(name)])
+      ? `<span class="field__error">${errors[name] || errors[valueKey(name)]}</span>`
+      : '';
   const attrs = (name) => `${reqField(name) ? 'required' : ''}`;
 
   const xf = (label, key, type = 'text', ph = '', full = false, opts = [], extra = '') => {
