@@ -81,7 +81,10 @@
       hidden.value = String(client.id);
       input.value = client.label;
       selectedLabel = client.label;
-      if (addressInput) addressInput.value = addressFor(client);
+      if (addressInput) {
+        addressInput.value = addressFor(client);
+        addressInput.dispatchEvent(new Event('input', { bubbles: true }));
+      }
       renderSummary(client);
       close();
     };
@@ -615,6 +618,20 @@
         if (toggle.checked) input.focus();
       });
     });
+
+    const addressInput = form.querySelector('input[name="address"]');
+    const mapsLink = form.querySelector('[data-maps-link]');
+    if (addressInput && mapsLink) {
+      const syncMaps = () => {
+        const query = addressInput.value.trim();
+        mapsLink.href = query
+          ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`
+          : '#';
+        mapsLink.hidden = !query;
+      };
+      addressInput.addEventListener('input', syncMaps);
+      syncMaps();
+    }
 
     const responsible = form.querySelector('[data-responsible-select]');
     const newEmployee = form.querySelector('[data-new-employee-input]');
