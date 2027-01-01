@@ -42,7 +42,11 @@ export function createWebApp(ctx: AppContext): express.Express {
           styleSrc: ["'self'"],
           imgSrc: ["'self'", 'data:', 'https:'],
           fontSrc: ["'self'"],
-          connectSrc: ["'self'"],
+          connectSrc: [
+            "'self'",
+            'https://api-adresse.data.gouv.fr',
+            'https://data.geopf.fr',
+          ],
           objectSrc: ["'none'"],
           baseUri: ["'self'"],
           formAction: ["'self'"],

@@ -137,7 +137,7 @@
         } catch {
           features = [];
           box.innerHTML =
-            '<li class="none">Recherche indisponible : vérifie ta connexion. Aucune adresse n’a été devinée.</li>';
+            '<li class="none">Recherche d’adresse momentanément indisponible : réessaie ou précise le code postal / la commune. Aucune adresse n’a été devinée.</li>';
           box.hidden = false;
         }
       }, 300);
