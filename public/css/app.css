@@ -2313,7 +2313,8 @@ select { cursor: pointer; }
 .address-suggestions {
   position: absolute;
   left: 0;
-  right: 0;
+  right: auto;
+  width: min(380px, 100%);
   top: 100%;
   z-index: 20;
   margin: 4px 0 0;
@@ -2323,19 +2324,35 @@ select { cursor: pointer; }
   background: var(--panel);
   box-shadow: 0 10px 28px rgba(31, 71, 42, 0.16);
   list-style: none;
-  max-height: 240px;
+  max-height: 165px;
   overflow: auto;
 }
 .address-suggestions li {
-  padding: 8px 10px;
-  border-radius: 7px;
-  font-size: 13px;
+  padding: 5px 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  line-height: 1.3;
   cursor: pointer;
 }
 .address-suggestions li:hover { background: var(--lime-soft); }
 .address-suggestions li strong,
 .address-suggestions li small { display: block; }
-.address-suggestions li small { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+.address-suggestions li small { font-size: 10.5px; color: var(--muted); margin-top: 1px; }
+.address-map-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  margin-left: 6px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--bg-soft);
+  text-decoration: none;
+  font-size: 14px;
+}
+.address-map-link:hover { border-color: var(--lime); background: var(--lime-soft); }
 .address-meta {
   margin-top: 6px;
   padding: 7px 10px;

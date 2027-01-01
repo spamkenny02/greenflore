@@ -22,6 +22,28 @@
     box.hidden = true;
     input.parentNode.appendChild(box);
 
+    // Lien Google Maps (calcul d'itinéraire) à côté du champ adresse.
+    const fieldWrap = input.closest('.field, .rw-f') || input.parentNode;
+    let mapsLink = fieldWrap.querySelector('[data-maps-link]');
+    if (!mapsLink) {
+      mapsLink = document.createElement('a');
+      mapsLink.className = 'address-map-link';
+      mapsLink.dataset.mapsLink = '1';
+      mapsLink.target = '_blank';
+      mapsLink.rel = 'noopener';
+      mapsLink.title = 'Ouvrir l’itinéraire dans Google Maps';
+      mapsLink.textContent = '🗺';
+      input.parentNode.appendChild(mapsLink);
+    }
+    const syncMaps = () => {
+      const q = input.value.trim();
+      mapsLink.href = q
+        ? 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(q)
+        : '#';
+      mapsLink.hidden = !q;
+    };
+    input.addEventListener('input', syncMaps);
+
     let hidden = null;
     if (options.structured) {
       hidden = options.structured;
@@ -66,6 +88,7 @@
       if (options.postal && geo.postcode) options.postal.value = geo.postcode;
       if (options.city && geo.city) options.city.value = geo.city;
       hidden.value = JSON.stringify(geo);
+      syncMaps();
       close();
       if (typeof options.onSelect === 'function') options.onSelect(geo);
     };
@@ -77,13 +100,13 @@
       }
       features = items;
       box.innerHTML =
-        '<li class="none">Plusieurs adresses possibles — choisis une adresse dans la liste :</li>' +
+        '<li class="none">Plusieurs adresses possibles :</li>' +
         items
           .map((f, i) => {
             const p = f.properties || {};
             return (
               `<li role="option" data-i="${i}"><strong>${i + 1}. ${esc(p.name || p.label || '')}</strong>` +
-              `<small>${esc([p.postcode, String(p.city || '').toUpperCase(), `INSEE ${p.citycode || '—'}`].filter(Boolean).join(' · '))}</small></li>`
+              `<small>${esc([p.postcode, String(p.city || '').toUpperCase()].filter(Boolean).join(' · '))}</small></li>`
             );
           })
           .join('');
@@ -148,6 +171,7 @@
     });
 
     input.addEventListener('blur', () => setTimeout(close, 220));
+    syncMaps();
   }
 
   function setup(root, options = {}) {
