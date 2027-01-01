@@ -118,7 +118,7 @@
   // ---------------------------------------------------------------------------
 
   const fld = (label, key, type = 'text', ph = '') =>
-    `<label class="rw-f">${esc(label)}<input type="${type}" data-k="${key}" value="${esc(S.info[key])}" placeholder="${esc(ph)}"></label>`;
+    `<label class="rw-f">${esc(label)}<input type="${type}" data-k="${key}" value="${esc(S.info[key])}" placeholder="${esc(ph)}"${key === 'adresse' ? ' data-address-autocomplete autocomplete="off"' : ''}></label>`;
 
   const fldSurf = () =>
     `<label class="rw-f">Surface espaces verts (m²)
@@ -601,6 +601,14 @@
     const main = $('[data-rw-main]');
     main.innerHTML = [stepInfo, stepZones, stepProps, stepReport][S.step]();
     bind();
+    window.GreenfloreAddress?.setup(main, {
+      postal: null,
+      city: null,
+      onSelect: (geo) => {
+        S.info.adresse = geo.name || geo.label;
+        save();
+      },
+    });
   }
 
   function zoneOf(el) {

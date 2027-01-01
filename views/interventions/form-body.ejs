@@ -157,7 +157,7 @@
 
       <label class="field field--span2">
         <span class="field__label">Adresse d'intervention</span>
-        <input type="text" name="address" value="<%= values.address %>" maxlength="500" placeholder="Adresse du chantier">
+        <input type="text" name="address" value="<%= values.address %>" maxlength="500" placeholder="Adresse du chantier" data-address-autocomplete autocomplete="off">
         <% if (errors.address) { %><span class="field__error"><%= errors.address %></span><% } %>
       </label>
     </div>
