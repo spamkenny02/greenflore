@@ -1306,26 +1306,26 @@ select { cursor: pointer; }
 .week-event.is-cancelled .week-event__title { text-decoration: line-through; }
 
 .week-event--none { --tone-bg: #eef2ea; --tone-border: #a9b7a6; }
-.week-event--tone-0 { --tone-bg: #f7e3a3; --tone-border: #dfc46a; }
-.week-event--tone-1 { --tone-bg: #f4bcbc; --tone-border: #df8f8f; }
-.week-event--tone-2 { --tone-bg: #cfe6bd; --tone-border: #a5cc8f; }
-.week-event--tone-3 { --tone-bg: #c3d9ef; --tone-border: #93b5d8; }
-.week-event--tone-4 { --tone-bg: #e4ccef; --tone-border: #c49cd8; }
-.week-event--tone-5 { --tone-bg: #f6d2ae; --tone-border: #e0ac7a; }
-.week-event--tone-6 { --tone-bg: #f7c4b8; --tone-border: #e09585; }
-.week-event--tone-7 { --tone-bg: #c4e9d8; --tone-border: #8ec9ae; }
-.week-event--tone-8 { --tone-bg: #c2e3ee; --tone-border: #88bfd4; }
-.week-event--tone-9 { --tone-bg: #d7d2f0; --tone-border: #aea5db; }
-.week-event--tone-10 { --tone-bg: #f8cdbd; --tone-border: #e39e8a; }
-.week-event--tone-11 { --tone-bg: #e9efad; --tone-border: #cdd67b; }
-.week-event--tone-12 { --tone-bg: #bfe4df; --tone-border: #89c6bf; }
-.week-event--tone-13 { --tone-bg: #f9d9be; --tone-border: #e5b48e; }
-.week-event--tone-14 { --tone-bg: #eadfc3; --tone-border: #cfc09b; }
-.week-event--tone-15 { --tone-bg: #ebd0e6; --tone-border: #cf9fc6; }
-.week-event--tone-16 { --tone-bg: #b9dfc3; --tone-border: #86c19a; }
-.week-event--tone-17 { --tone-bg: #c5d7f6; --tone-border: #95b0e3; }
-.week-event--tone-18 { --tone-bg: #f5d3a5; --tone-border: #e0af74; }
-.week-event--tone-19 { --tone-bg: #d5e2c4; --tone-border: #afc494; }
+.week-event--tone-0 { --tone-bg: #ffe066; --tone-border: #e0b600; }
+.week-event--tone-1 { --tone-bg: #ff8a80; --tone-border: #d64b3c; }
+.week-event--tone-2 { --tone-bg: #8ce99a; --tone-border: #40b35a; }
+.week-event--tone-3 { --tone-bg: #74c0fc; --tone-border: #2d86d6; }
+.week-event--tone-4 { --tone-bg: #d0bfff; --tone-border: #9163e0; }
+.week-event--tone-5 { --tone-bg: #ffb74d; --tone-border: #e07b00; }
+.week-event--tone-6 { --tone-bg: #ff8fbe; --tone-border: #db4c8e; }
+.week-event--tone-7 { --tone-bg: #64dfdf; --tone-border: #22afaf; }
+.week-event--tone-8 { --tone-bg: #c0eb75; --tone-border: #87b829; }
+.week-event--tone-9 { --tone-bg: #ffab91; --tone-border: #e06a42; }
+.week-event--tone-10 { --tone-bg: #b197fc; --tone-border: #7a5ad6; }
+.week-event--tone-11 { --tone-bg: #63e6be; --tone-border: #22b58c; }
+.week-event--tone-12 { --tone-bg: #91d8ff; --tone-border: #3f9cd6; }
+.week-event--tone-13 { --tone-bg: #ffc078; --tone-border: #e08a33; }
+.week-event--tone-14 { --tone-bg: #f783ac; --tone-border: #cf3e78; }
+.week-event--tone-15 { --tone-bg: #a9e34b; --tone-border: #72a818; }
+.week-event--tone-16 { --tone-bg: #748ffc; --tone-border: #4263d6; }
+.week-event--tone-17 { --tone-bg: #ffd8a8; --tone-border: #e0a45c; }
+.week-event--tone-18 { --tone-bg: #da77f2; --tone-border: #a83dc9; }
+.week-event--tone-19 { --tone-bg: #51cf66; --tone-border: #269e3c; }
 
 .week-grid.is-enhanced .week-event { position: absolute; z-index: 2; }
 .week-event.is-dragging { z-index: 30; opacity: 0.92; box-shadow: var(--shadow); }
@@ -2649,24 +2649,24 @@ select { cursor: pointer; }
 .tone-option input:focus-visible + .tone-dot { outline: 3px solid var(--lime-line); outline-offset: 3px; }
 
 /* Teintes des ronds du sélecteur (en CSS : la CSP interdit les styles inline) */
-.tone-dot--0 { --dot-bg: #f7e3a3; --dot-border: #dfc46a; }
-.tone-dot--1 { --dot-bg: #f4bcbc; --dot-border: #df8f8f; }
-.tone-dot--2 { --dot-bg: #cfe6bd; --dot-border: #a5cc8f; }
-.tone-dot--3 { --dot-bg: #c3d9ef; --dot-border: #93b5d8; }
-.tone-dot--4 { --dot-bg: #e4ccef; --dot-border: #c49cd8; }
-.tone-dot--5 { --dot-bg: #f6d2ae; --dot-border: #e0ac7a; }
-.tone-dot--6 { --dot-bg: #f7c4b8; --dot-border: #e09585; }
-.tone-dot--7 { --dot-bg: #c4e9d8; --dot-border: #8ec9ae; }
-.tone-dot--8 { --dot-bg: #c2e3ee; --dot-border: #88bfd4; }
-.tone-dot--9 { --dot-bg: #d7d2f0; --dot-border: #aea5db; }
-.tone-dot--10 { --dot-bg: #f8cdbd; --dot-border: #e39e8a; }
-.tone-dot--11 { --dot-bg: #e9efad; --dot-border: #cdd67b; }
-.tone-dot--12 { --dot-bg: #bfe4df; --dot-border: #89c6bf; }
-.tone-dot--13 { --dot-bg: #f9d9be; --dot-border: #e5b48e; }
-.tone-dot--14 { --dot-bg: #eadfc3; --dot-border: #cfc09b; }
-.tone-dot--15 { --dot-bg: #ebd0e6; --dot-border: #cf9fc6; }
-.tone-dot--16 { --dot-bg: #b9dfc3; --dot-border: #86c19a; }
-.tone-dot--17 { --dot-bg: #c5d7f6; --dot-border: #95b0e3; }
-.tone-dot--18 { --dot-bg: #f5d3a5; --dot-border: #e0af74; }
-.tone-dot--19 { --dot-bg: #d5e2c4; --dot-border: #afc494; }
+.tone-dot--0 { --dot-bg: #ffe066; --dot-border: #e0b600; }
+.tone-dot--1 { --dot-bg: #ff8a80; --dot-border: #d64b3c; }
+.tone-dot--2 { --dot-bg: #8ce99a; --dot-border: #40b35a; }
+.tone-dot--3 { --dot-bg: #74c0fc; --dot-border: #2d86d6; }
+.tone-dot--4 { --dot-bg: #d0bfff; --dot-border: #9163e0; }
+.tone-dot--5 { --dot-bg: #ffb74d; --dot-border: #e07b00; }
+.tone-dot--6 { --dot-bg: #ff8fbe; --dot-border: #db4c8e; }
+.tone-dot--7 { --dot-bg: #64dfdf; --dot-border: #22afaf; }
+.tone-dot--8 { --dot-bg: #c0eb75; --dot-border: #87b829; }
+.tone-dot--9 { --dot-bg: #ffab91; --dot-border: #e06a42; }
+.tone-dot--10 { --dot-bg: #b197fc; --dot-border: #7a5ad6; }
+.tone-dot--11 { --dot-bg: #63e6be; --dot-border: #22b58c; }
+.tone-dot--12 { --dot-bg: #91d8ff; --dot-border: #3f9cd6; }
+.tone-dot--13 { --dot-bg: #ffc078; --dot-border: #e08a33; }
+.tone-dot--14 { --dot-bg: #f783ac; --dot-border: #cf3e78; }
+.tone-dot--15 { --dot-bg: #a9e34b; --dot-border: #72a818; }
+.tone-dot--16 { --dot-bg: #748ffc; --dot-border: #4263d6; }
+.tone-dot--17 { --dot-bg: #ffd8a8; --dot-border: #e0a45c; }
+.tone-dot--18 { --dot-bg: #da77f2; --dot-border: #a83dc9; }
+.tone-dot--19 { --dot-bg: #51cf66; --dot-border: #269e3c; }
 .text-orange { color: #E8590C; }
