@@ -79,7 +79,7 @@
             </small>
           </div>
           <div class="employee-row__actions">
-            <a class="btn btn--ghost btn--xs" href="/admin/employees/<%= employee.id %>/edit">Fiche &amp; droits</a>
+            <a class="btn btn--ghost btn--xs" href="/admin/employees/<%= employee.id %>/edit">Modifier</a>
             <form method="post" action="/admin/employees/<%= employee.id %>/delete" data-confirm="Supprimer ce collaborateur ? Les interventions existantes gardent son nom.">
               <input type="hidden" name="_csrf" value="<%= csrfToken %>">
               <button class="btn btn--danger btn--xs" type="submit">Supprimer</button>
