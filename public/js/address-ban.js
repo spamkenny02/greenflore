@@ -10,13 +10,20 @@
       ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
     );
 
-  /** Outil de recherche d'adresse française (GeoJSON BAN, sans clé API). */
+  /** Outil de recherche d'adresse française (BAN, France uniquement, sans clé API). */
   async function search_french_address(text) {
     const q = String(text ?? '').trim();
     if (q.length < 3) return { features: [] };
     const response = await fetch(API + encodeURIComponent(q));
     if (!response.ok) throw new Error('Recherche BAN indisponible');
-    return await response.json();
+    const data = await response.json();
+    // Filtre explicite : codes postaux français à 5 chiffres (métropole + outre-mer).
+    return {
+      ...data,
+      features: (data.features || []).filter((f) =>
+        /^\d{5}$/.test(String(f.properties?.postcode ?? '')),
+      ),
+    };
   }
 
   function applyFeature(feature, input, options = {}) {
@@ -153,6 +160,11 @@
         );
       }
     };
+
+    input.addEventListener('focus', () => {
+      const q = input.value.trim();
+      if (q.length >= 3) runSearch(q);
+    });
 
     input.addEventListener('input', () => {
       clear();
