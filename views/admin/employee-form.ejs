@@ -86,19 +86,19 @@
         <% if (errors.lastName) { %><span class="field__error"><%= errors.lastName %></span><% } %>
       </label>
 
-      <label class="field field--span2">
+      <div class="field field--span2">
         <span class="field__label">Couleur</span>
         <div class="tone-picker" role="radiogroup" aria-label="Couleur du collaborateur">
           <% for (const tone of employeeTones) { %>
             <label class="tone-option" title="<%= tone.label %>">
               <input type="radio" name="tone" value="<%= tone.value %>" <%= values.tone === String(tone.value) ? 'checked' : '' %> aria-label="<%= tone.label %>">
-              <span class="tone-dot" style="--dot-bg:<%= tone.hex %>;--dot-border:<%= tone.border %>"></span>
+              <span class="tone-dot tone-dot--<%= tone.value %>"></span>
             </label>
           <% } %>
         </div>
         <span class="field__hint">Couleur des cartes de ce collaborateur dans l'agenda (20 teintes au choix).</span>
         <% if (errors.tone) { %><span class="field__error"><%= errors.tone %></span><% } %>
-      </label>
+      </div>
 
       <label class="field checkbox">
         <input type="checkbox" name="active" <%= values.active ? 'checked' : '' %>>
