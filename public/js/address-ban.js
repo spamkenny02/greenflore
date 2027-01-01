@@ -19,26 +19,6 @@
     return await response.json();
   }
 
-  /** Extrait une adresse ou un lieu français depuis un texte libre. */
-  function extractFrenchAddress(text) {
-    const value = String(text ?? '');
-    const stop = '(?:pour|afin|avec|et|sur|à|au|aux|le|la|les|de|du|des|dans|près|vers)';
-    const cityPart = `[A-Za-zÀ-ÿ'’\\-]+(?:\\s+(?!${stop}\\b)[A-Za-zÀ-ÿ'’\\-]+){0,2}`;
-    const patterns = [
-      // N°, rue, code postal, ville (sans absorber la suite de la phrase)
-      new RegExp(`\\b\\d{1,4}\\s*(?:bis|ter)?\\s+(?:rue|avenue|av\\.?|boulevard|bd\\.?|place|allée|allee|chemin|impasse|route|rte|cours|quai|square|passage|voie|lotissement|résidence|residence)\\b[^,;\\n]{0,80}?\\b\\d{5}\\s+${cityPart}`, 'i'),
-      // Code postal + commune
-      new RegExp(`\\b\\d{5}\\s+${cityPart}`, 'i'),
-      // N° + type de voie + nom
-      /\b\d{1,4}\s*(?:bis|ter)?\s+(?:rue|avenue|av\.?|boulevard|bd\.?|place|allée|allee|chemin|impasse|route|rte|cours|quai|square|passage|voie)\b[^,;\n]{0,60}/i,
-    ];
-    for (const re of patterns) {
-      const match = value.match(re);
-      if (match) return match[0].trim();
-    }
-    return null;
-  }
-
   function applyFeature(feature, input, options = {}) {
     const p = feature.properties || {};
     const coords = feature.geometry?.coordinates || [];
@@ -212,42 +192,6 @@
     syncMaps();
   }
 
-  /**
-   * Extrait une adresse d'un texte libre, appelle obligatoirement
-   * search_french_address et remplit le champ cible après validation.
-   */
-  async function resolveText(text, input, options = {}) {
-    if (!input) return;
-    const extracted = extractFrenchAddress(text);
-    if (!extracted) return;
-    const box = ensureDropdown(input);
-    const hidden = options.structured || input.parentNode.querySelector('input[type="hidden"][name^="extra_geo_"]');
-    const fieldWrap = input.closest('.field, .rw-f') || input.parentNode;
-    const mapsLink = fieldWrap.querySelector('[data-maps-link]');
-    const syncMaps = () => {
-      if (!mapsLink) return;
-      const q = input.value.trim();
-      mapsLink.href = q
-        ? 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(q)
-        : '#';
-      mapsLink.hidden = !q;
-    };
-    const baseOptions = { ...options, structured: hidden, syncMaps };
-    try {
-      const data = await search_french_address(extracted);
-      const items = (data.features || []).slice(0, 5);
-      if (items.length === 0) {
-        showNoResult(input, 'Aucune adresse trouvée : précise le code postal ou le nom de la commune.');
-      } else if (items.length === 1 && Number(items[0].properties?.score ?? 0) > 0.8) {
-        applyFeature(items[0], input, baseOptions);
-      } else {
-        showMultiple(items, input);
-      }
-    } catch {
-      showNoResult(input, 'Recherche d’adresse momentanément indisponible. Aucune adresse n’a été devinée.');
-    }
-  }
-
   function setup(root, options = {}) {
     const formRoot = root || document;
     const postal = options.postal ?? formRoot.querySelector('input[name="postal_code"]');
@@ -266,7 +210,5 @@
     setup,
     attach,
     search_french_address,
-    extractFrenchAddress,
-    resolveText,
   };
 })();
