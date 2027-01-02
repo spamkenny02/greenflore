@@ -1528,6 +1528,7 @@ select { cursor: pointer; }
 }
 
 .signature-pad {
+  position: relative;
   overflow: hidden;
   border: 1px dashed var(--line-strong);
   border-radius: var(--radius-xs);
@@ -1547,7 +1548,17 @@ select { cursor: pointer; }
   gap: 10px;
   min-height: 30px;
 }
-.signature-thumb { max-width: 130px; max-height: 30px; object-fit: contain; opacity: 0.65; }
+.signature-saved {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+  background: #fff;
+}
+.signature-pad canvas { touch-action: none; }
+.intervention-dialog .signature-pad canvas { height: 120px; }
 
 /* Feuille imprimable */
 .sheet {

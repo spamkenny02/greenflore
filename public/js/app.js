@@ -237,8 +237,23 @@
       };
 
       resize();
+      requestAnimationFrame(resize);
+
+      const saved = canvas.parentElement?.querySelector('[data-signature-saved]');
+      const showSaved = () => {
+        if (!saved || !hidden.value) return;
+        const img = new Image();
+        img.onload = () => {
+          context.clearRect(0, 0, canvas.width, canvas.height);
+          context.drawImage(img, 0, 0, canvas.width / (window.devicePixelRatio || 1), canvas.height / (window.devicePixelRatio || 1));
+        };
+        img.src = hidden.value;
+      };
+      showSaved();
+      requestAnimationFrame(showSaved);
 
       canvas.addEventListener('pointerdown', (event) => {
+        if (saved) saved.hidden = true;
         drawing = true;
         last = point(event);
         canvas.setPointerCapture(event.pointerId);
@@ -270,6 +285,10 @@
         context.clearRect(0, 0, canvas.width, canvas.height);
         hidden.value = '';
         dirty = false;
+        if (saved) {
+          saved.removeAttribute('src');
+          saved.hidden = true;
+        }
       });
 
       form.addEventListener('submit', () => {
@@ -848,6 +867,9 @@
           if (form) initInterventionForm(form);
           if (!dialog.open) dialog.showModal();
           anchorDialog(anchorEvent);
+          dialogBody.querySelectorAll('canvas[data-signature]').forEach((c) => {
+            c.dispatchEvent(new Event('resize'));
+          });
         } catch {
           dialogBody.innerHTML =
             '<p class="field__error">Impossible d’ouvrir le formulaire. Réessaie.</p>';

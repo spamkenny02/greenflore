@@ -317,12 +317,13 @@
           <span class="field__label"><%= item.label %></span>
           <div class="signature-pad">
             <canvas data-signature="<%= item.name %>" aria-label="<%= item.label %>"></canvas>
+            <% if (item.value) { %>
+              <img class="signature-saved" src="<%= item.value %>" alt="Signature déjà enregistrée" data-signature-saved>
+            <% } %>
           </div>
           <div class="signature-pad__actions">
             <button type="button" class="btn btn--ghost btn--xs" data-signature-clear>Effacer</button>
-            <% if (item.value) { %>
-              <img class="signature-thumb" src="<%= item.value %>" alt="Signature déjà enregistrée">
-            <% } %>
+            <% if (item.value) { %><small class="muted">Signature enregistrée</small><% } %>
           </div>
           <input type="hidden" name="<%= item.name %>" value="<%= item.value %>">
           <% if (errors[item.name]) { %><span class="field__error"><%= errors[item.name] %></span><% } %>
