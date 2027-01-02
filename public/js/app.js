@@ -637,6 +637,25 @@
       syncMaps();
     }
 
+    const titleInput = form.querySelector('input[name="title"]');
+    const titleChips = [...form.querySelectorAll('[data-title-choice]')];
+    const syncTitleChips = () => {
+      for (const chip of titleChips) {
+        chip.classList.toggle('is-on', chip.dataset.titleChoice === titleInput.value.trim());
+      }
+    };
+    for (const chip of titleChips) {
+      chip.addEventListener('click', () => {
+        titleInput.value = titleInput.value.trim() === chip.dataset.titleChoice
+          ? ''
+          : chip.dataset.titleChoice;
+        syncTitleChips();
+        titleInput.focus();
+      });
+    }
+    titleInput.addEventListener('input', syncTitleChips);
+    syncTitleChips();
+
     const responsible = form.querySelector('[data-responsible-select]');
     const newEmployee = form.querySelector('[data-new-employee-input]');
     if (responsible && newEmployee) {

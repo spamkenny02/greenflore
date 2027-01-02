@@ -2793,3 +2793,28 @@ form[data-client-form] .address-suggestions,
   z-index: 40;
 }
 .intervention-modal__form .modal-fields .field--span2 { grid-column: span 2; }
+
+/* Choix rapides de titre dans la fenêtre « Nouvel évènement » */
+.title-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.title-chip {
+  padding: 5px 11px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--bg-soft);
+  color: var(--muted);
+  font: 500 11.5px/1.3 var(--font);
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+.title-chip:hover { border-color: var(--lime-line); color: var(--text); }
+.title-chip.is-on {
+  background: var(--lime-soft);
+  border-color: var(--lime);
+  color: var(--text);
+  font-weight: 600;
+}
