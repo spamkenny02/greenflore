@@ -15,22 +15,6 @@
   <% } %>
 
   <div class="modal-title-wrap">
-    <div class="title-choices" role="group" aria-label="Titre de l'évènement">
-      <% const PRESET_TITLES = [
-        'Premier rendez-vous',
-        "Intervention d'entretien programmé",
-        "Intervention d'entretien confirmé",
-        'Intervention programmé',
-        'Intervention confirmé',
-      ]; %>
-      <% for (const preset of PRESET_TITLES) { %>
-        <button
-          type="button"
-          class="title-chip <%= (values.title || '').toLowerCase() === preset.toLowerCase() ? 'is-on' : '' %>"
-          data-title-choice="<%= preset %>"
-        ><%= preset %></button>
-      <% } %>
-    </div>
     <input
       type="text"
       name="title"
@@ -40,7 +24,23 @@
       class="modal-title-input"
       placeholder="Titre"
       aria-label="Titre"
+      autocomplete="off"
+      role="combobox"
+      aria-expanded="false"
+      aria-controls="title-options"
     >
+    <% const PRESET_TITLES = [
+      'Premier rendez-vous',
+      "Intervention d'entretien programmé",
+      "Intervention d'entretien confirmé",
+      'Intervention programmé',
+      'Intervention confirmé',
+    ]; %>
+    <ul class="title-options" id="title-options" role="listbox" data-title-options hidden>
+      <% for (const preset of PRESET_TITLES) { %>
+        <li role="option" data-title-choice="<%= preset %>"><%= preset %></li>
+      <% } %>
+    </ul>
     <% if (errors.title) { %><span class="field__error"><%= errors.title %></span><% } %>
   </div>
 

@@ -638,29 +638,62 @@
     }
 
     const titleInput = form.querySelector('input[name="title"]');
-    const titleWrap = form.querySelector('.modal-title-wrap');
-    const titleChips = [...form.querySelectorAll('[data-title-choice]')];
-    const syncTitleChips = () => {
-      for (const chip of titleChips) {
-        chip.classList.toggle('is-on', chip.dataset.titleChoice === titleInput.value.trim());
-      }
+    const titleList = form.querySelector('[data-title-options]');
+    const titleOptions = [...(titleList?.querySelectorAll('[data-title-choice]') ?? [])];
+
+    const normalize = (s) =>
+      String(s ?? '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase();
+
+    const closeTitleList = () => {
+      if (!titleList) return;
+      titleList.hidden = true;
+      titleInput?.setAttribute('aria-expanded', 'false');
     };
-    titleInput.addEventListener('focus', () => titleWrap?.classList.add('is-focused'));
-    titleInput.addEventListener('blur', () =>
-      setTimeout(() => titleWrap?.classList.remove('is-focused'), 180),
-    );
-    for (const chip of titleChips) {
-      chip.addEventListener('mousedown', (event) => event.preventDefault());
-      chip.addEventListener('click', () => {
-        titleInput.value = titleInput.value.trim() === chip.dataset.titleChoice
-          ? ''
-          : chip.dataset.titleChoice;
-        syncTitleChips();
-        titleInput.focus();
+
+    const refreshTitleList = () => {
+      if (!titleList || !titleInput) return;
+      const typed = titleInput.value.trim();
+      const letters = [...normalize(typed).replace(/[^a-z]/g, '')];
+
+      // Maintenir les propositions tant que 3 lettres au plus ont été tapées ;
+      // les masquer dès la 4e lettre qui diffère du préfixe des propositions.
+      if (letters.length >= 4) {
+        const prefixes = titleOptions.map((opt) => normalize(opt.dataset.titleChoice).slice(0, 3));
+        const first3 = letters.slice(0, 3).join('');
+        if (!prefixes.includes(first3)) {
+          closeTitleList();
+          return;
+        }
+      }
+
+      let shown = 0;
+      for (const option of titleOptions) {
+        const match = typed
+          ? normalize(option.dataset.titleChoice).startsWith(normalize(typed))
+          : true;
+        option.hidden = !match;
+        if (match) shown += 1;
+      }
+      titleList.hidden = shown === 0;
+      titleInput.setAttribute('aria-expanded', String(shown > 0));
+    };
+
+    titleInput?.addEventListener('focus', () => {
+      refreshTitleList();
+    });
+    titleInput?.addEventListener('input', refreshTitleList);
+    titleInput?.addEventListener('blur', () => setTimeout(closeTitleList, 180));
+
+    for (const option of titleOptions) {
+      option.addEventListener('mousedown', (event) => event.preventDefault());
+      option.addEventListener('click', () => {
+        titleInput.value = option.dataset.titleChoice;
+        closeTitleList();
       });
     }
-    titleInput.addEventListener('input', syncTitleChips);
-    syncTitleChips();
 
     const responsible = form.querySelector('[data-responsible-select]');
     const newEmployee = form.querySelector('[data-new-employee-input]');
