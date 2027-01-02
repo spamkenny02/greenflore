@@ -200,6 +200,10 @@ function renderInterventionForm(
     intervention: options.intervention,
     values: options.values,
     workerOptions: reportWorkerOptions(ctx.employees.list()),
+    reportManagers: ctx.employees
+      .list()
+      .filter((employee) => employee.active && employee.can_fill_report)
+      .map((employee) => employee.name),
     errors: options.errors ?? {},
     fromModal: Boolean(options.partial),
     returnTo: options.returnTo,
@@ -754,6 +758,7 @@ export function planningRouter(ctx: AppContext): Router {
       prepareBody(ctx, body),
       timezone,
       ctx.sheetConfig.get(),
+      ctx,
     );
 
     const errors = { ...parsed.errors };
@@ -857,6 +862,7 @@ export function planningRouter(ctx: AppContext): Router {
       prepareBody(ctx, req.body as Record<string, unknown>),
       timezone,
       ctx.sheetConfig.get(),
+      ctx,
     );
     if (parsed.input) {
       parsed.input.checklist = mergeChecklistDone(intervention.checklist, parsed.input.checklist);

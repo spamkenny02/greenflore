@@ -137,7 +137,13 @@
         </label>
         <label class="field field--span2">
           <span class="field__label">Nom du responsable</span>
-          <input type="text" name="responsible_name" value="<%= values.responsibleName || '' %>" maxlength="120" placeholder="Nom du responsable">
+          <select name="responsible_name">
+            <option value="">— Choisir un responsable —</option>
+            <% for (const manager of reportManagers) { %>
+              <option value="<%= manager %>" <%= values.responsibleName === manager ? 'selected' : '' %>><%= manager %></option>
+            <% } %>
+          </select>
+          <span class="field__hint">Collaborateurs habilités à rédiger un bon d'intervention.</span>
         </label>
       <% } %>
       <div class="field field--span2">
@@ -250,13 +256,20 @@
         <% if (errors.doneOn) { %><span class="field__error"><%= errors.doneOn %></span><% } %>
       </label>
 
-      <% if (typeof fromModal === 'undefined' || !fromModal) { %>
-        <label class="field field--span2">
-          <span class="field__label">Nom du responsable</span>
-          <input type="text" name="responsible_name" value="<%= values.responsibleName %>" maxlength="120">
-          <% if (errors.responsibleName) { %><span class="field__error"><%= errors.responsibleName %></span><% } %>
-        </label>
-      <% } %>
+      <label class="field field--span2">
+        <span class="field__label">Nom du responsable</span>
+        <select name="responsible_name">
+          <option value="">— Choisir un responsable —</option>
+          <% for (const manager of reportManagers) { %>
+            <option value="<%= manager %>" <%= values.responsibleName === manager ? 'selected' : '' %>><%= manager %></option>
+          <% } %>
+          <% if (values.responsibleName && !reportManagers.includes(values.responsibleName)) { %>
+            <option value="<%= values.responsibleName %>" selected><%= values.responsibleName %></option>
+          <% } %>
+        </select>
+        <span class="field__hint">Collaborateurs habilités à rédiger un bon d'intervention.</span>
+        <% if (errors.responsibleName) { %><span class="field__error"><%= errors.responsibleName %></span><% } %>
+      </label>
     </div>
   </section>
 

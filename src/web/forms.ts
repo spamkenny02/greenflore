@@ -1,3 +1,4 @@
+import type { AppContext } from '../context.js';
 import type {
   Client,
   ChecklistItem,
@@ -600,6 +601,7 @@ export function parseInterventionForm(
   body: Record<string, unknown>,
   timezone: string,
   sheetConfig: SheetConfig,
+  ctx?: AppContext,
 ): ParseResult<InterventionFormValues, InterventionInput> {
   const custom = customFieldsFromBody(body, sheetConfig);
   const values: InterventionFormValues = {
@@ -667,6 +669,16 @@ export function parseInterventionForm(
       .map((part) => part.trim())
       .filter(Boolean),
   ].join(', ');
+
+  // Par défaut, le responsable du bon est le collaborateur « Responsable »
+  // de la carte de planification (s'il peut rédiger un bon).
+  if (!values.responsibleName && assignedEmployeeId && ctx) {
+    const assigned = ctx.employees.get(assignedEmployeeId);
+    if (assigned && assigned.active && assigned.can_fill_report) {
+      values.responsibleName = assigned.name;
+      body.responsible_name = assigned.name;
+    }
+  }
 
   // Téléphone / e-mail du client (saisie libre ou préremplis par l'autocomplétion).
   values.phone = text(body, 'phone');
