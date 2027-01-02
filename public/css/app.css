@@ -1152,15 +1152,26 @@ select { cursor: pointer; }
 }
 .week-hint { margin-top: -6px; }
 
-.week-view { overflow: hidden; }
-.week-view__scroll { overflow-x: auto; }
+.week-view {
+  overflow: hidden;
+  max-height: calc(100vh - 210px);
+}
+.week-view__scroll {
+  overflow: auto;
+  height: 100%;
+  overscroll-behavior: contain;
+}
 
 .week-grid { --hour-height: 56px; min-width: 980px; }
 .week-grid__head {
+  position: sticky;
+  top: 0;
+  z-index: 20;
   display: grid;
   grid-template-columns: 58px repeat(7, minmax(0, 1fr));
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--line-strong);
   background: var(--panel);
+  box-shadow: 0 4px 12px rgba(22, 41, 27, 0.05);
 }
 .week-grid__corner {
   display: flex;

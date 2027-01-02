@@ -16,12 +16,18 @@
     <input type="hidden" name="return_to" value="planning">
   <% } %>
 
+  <% if (typeof fromModal !== 'undefined' && fromModal) { %>
+    <!-- Champs de planification (client, intitulé, date/heure, durée, responsable, objectif)
+         déjà saisis dans la fenêtre « Nouvel évènement » : pas de doublon dans le bon. -->
+    <div class="form-grid" hidden>
+  <% } else { %>
   <section class="form-section">
     <div class="form-section__head">
       <h2>Client & rendez-vous</h2>
       <p>Le nom du client préremplit l'adresse d'intervention.</p>
     </div>
     <div class="form-grid">
+  <% } %>
       <div class="field field--span2">
         <label class="field__label" for="client_search">Client <span class="req">*</span></label>
         <div class="autocomplete" data-autocomplete>
@@ -98,15 +104,42 @@
         </datalist>
         <% if (errors.objective) { %><span class="field__error"><%= errors.objective %></span><% } %>
       </label>
+  <% if (typeof fromModal !== 'undefined' && fromModal) { %>
+    </div>
+  <% } else { %>
     </div>
   </section>
+  <% } %>
 
   <section class="form-section">
     <div class="form-section__head">
       <h2>Déroulement</h2>
-      <p>Phase de la fiche, horaires réels et intervenants.</p>
+      <p>Informations client, horaires réels et intervenants.</p>
     </div>
     <div class="form-grid">
+      <% if (typeof fromModal !== 'undefined' && fromModal) { %>
+        <label class="field field--span2">
+          <span class="field__label">Client</span>
+          <input type="text" name="client_search" value="<%= values.clientSearch %>" maxlength="120" readonly>
+          <input type="hidden" name="client_id" value="<%= values.clientId %>">
+        </label>
+        <label class="field field--span2">
+          <span class="field__label">Adresse</span>
+          <input type="text" name="address" value="<%= values.address %>" maxlength="500" placeholder="Adresse du chantier" data-address-autocomplete autocomplete="off">
+        </label>
+        <label class="field">
+          <span class="field__label">Téléphone</span>
+          <input type="text" name="phone" value="<%= values.phone || '' %>" maxlength="40" placeholder="06 12 34 56 78">
+        </label>
+        <label class="field">
+          <span class="field__label">E-mail</span>
+          <input type="text" name="email" value="<%= values.email || '' %>" maxlength="190" placeholder="client@exemple.fr">
+        </label>
+        <label class="field field--span2">
+          <span class="field__label">Nom du responsable</span>
+          <input type="text" name="responsible_name" value="<%= values.responsibleName || '' %>" maxlength="120" placeholder="Nom du responsable">
+        </label>
+      <% } %>
       <div class="field field--span2">
         <span class="field__label">Phase</span>
         <div class="segmented">
@@ -154,11 +187,13 @@
         <% if (errors.workers) { %><span class="field__error"><%= errors.workers %></span><% } %>
       </div>
 
-      <label class="field field--span2">
-        <span class="field__label">Adresse d'intervention</span>
-        <input type="text" name="address" value="<%= values.address %>" maxlength="500" placeholder="Adresse du chantier" data-address-autocomplete autocomplete="off">
-        <% if (errors.address) { %><span class="field__error"><%= errors.address %></span><% } %>
-      </label>
+      <% if (typeof fromModal === 'undefined' || !fromModal) { %>
+        <label class="field field--span2">
+          <span class="field__label">Adresse d'intervention</span>
+          <input type="text" name="address" value="<%= values.address %>" maxlength="500" placeholder="Adresse du chantier" data-address-autocomplete autocomplete="off">
+          <% if (errors.address) { %><span class="field__error"><%= errors.address %></span><% } %>
+        </label>
+      <% } %>
     </div>
   </section>
 
@@ -215,11 +250,13 @@
         <% if (errors.doneOn) { %><span class="field__error"><%= errors.doneOn %></span><% } %>
       </label>
 
-      <label class="field field--span2">
-        <span class="field__label">Nom du responsable</span>
-        <input type="text" name="responsible_name" value="<%= values.responsibleName %>" maxlength="120">
-        <% if (errors.responsibleName) { %><span class="field__error"><%= errors.responsibleName %></span><% } %>
-      </label>
+      <% if (typeof fromModal === 'undefined' || !fromModal) { %>
+        <label class="field field--span2">
+          <span class="field__label">Nom du responsable</span>
+          <input type="text" name="responsible_name" value="<%= values.responsibleName %>" maxlength="120">
+          <% if (errors.responsibleName) { %><span class="field__error"><%= errors.responsibleName %></span><% } %>
+        </label>
+      <% } %>
     </div>
   </section>
 
