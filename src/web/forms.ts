@@ -844,6 +844,9 @@ export function parseEmployeeForm(
   if (values.managerId && managerId === null) errors.managerId = 'Responsable invalide.';
   const userId = values.userId ? toInt(values.userId) : null;
   if (values.userId && userId === null) errors.userId = 'Compte de connexion invalide.';
+  if (values.googleCalendarSync && !values.googleCalendarId) {
+    errors.googleCalendarId = 'Renseigne l’agenda Google de destination pour activer la duplication.';
+  }
 
   if (Object.keys(errors).length > 0) return { values, errors };
 
