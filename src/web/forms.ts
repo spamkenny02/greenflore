@@ -816,7 +816,7 @@ export function parseEmployeeForm(
     functionOther: text(body, 'function_other'),
     managerId: text(body, 'manager_id'),
     userId: text(body, 'user_id'),
-    showOnReport: body.show_on_report !== 'off' && body.show_on_report !== false,
+    showOnReport: bool(body, 'show_on_report'),
     canSchedule: bool(body, 'can_schedule'),
     canFillReport: bool(body, 'can_fill_report'),
     canSendClientEmail: bool(body, 'can_send_client_email'),
