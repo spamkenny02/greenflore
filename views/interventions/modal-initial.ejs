@@ -64,6 +64,16 @@
     </div>
 
     <div class="field">
+      <label class="field__label" for="event_phone">Téléphone</label>
+      <input type="tel" id="event_phone" name="phone" value="<%= values.phone || '' %>" maxlength="40" placeholder="06 12 34 56 78">
+    </div>
+
+    <div class="field">
+      <label class="field__label" for="event_email">E-mail</label>
+      <input type="email" id="event_email" name="email" value="<%= values.email || '' %>" maxlength="190" placeholder="client@exemple.fr">
+    </div>
+
+    <div class="field">
       <label class="field__label" for="assigned_employee_id">Responsable</label>
       <select name="assigned_employee_id" id="assigned_employee_id" data-responsible-select>
         <option value="">Non assigné</option>

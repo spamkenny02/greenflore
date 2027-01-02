@@ -272,6 +272,58 @@ function afterInterventionSave(
   return fallback;
 }
 
+/** Crée un client à la volée si l'évènement saisit un nom de client inconnu. */
+function ensureClientFromEvent(
+  ctx: AppContext,
+  body: Record<string, unknown>,
+): number | null {
+  const clientId = parseId(body.client_id);
+  if (clientId && ctx.clients.get(clientId)) return clientId;
+
+  const search = typeof body.client_search === 'string' ? body.client_search.trim() : '';
+  if (!search) return null;
+
+  const address = typeof body.address === 'string' ? body.address.trim() : '';
+  const phone = typeof body.phone === 'string' ? body.phone.trim() : '';
+  const email = typeof body.email === 'string' ? body.email.trim() : '';
+
+  // Découpe adresse complète « N°, rue, code postal, VILLE » si possible.
+  const cpCity = address.match(/^(.*?)[,\s]+(\d{5})\s+([A-Za-zÀ-ÿ'’\-\s]+)$/);
+  const street = cpCity && cpCity[1] ? cpCity[1].replace(/,\s*$/, '') : address;
+  const postalCode = cpCity?.[2] ?? null;
+  const city = cpCity?.[3] ? cpCity[3].trim().toUpperCase() : null;
+
+  const created = ctx.clients.create({
+    name: search,
+    displayName: search,
+    company: null,
+    kind: 'particulier',
+    email: email || null,
+    phone: phone || null,
+    address: street || null,
+    postalCode,
+    city,
+    notes: null,
+    reference: null,
+    contractNumber: null,
+    contractStartedOn: null,
+    contractLastOn: null,
+    sapStatus: null,
+    visitsPerYear: null,
+    estimatedMinutes: null,
+    monthlyAmountCents: null,
+    annualAmountCents: null,
+    contractReviewOn: null,
+    signedOn: null,
+    remarks: null,
+    contactName: null,
+    contactRole: null,
+    contactAddress: null,
+  });
+  ctx.audit.log('web', 'client.create.from_event', `client #${created.id} · ${created.name}`);
+  return created.id;
+}
+
 /** Conserve l'état « fait » des points déjà cochés quand on réenregistre le formulaire. */
 function mergeChecklistDone(
   existing: ChecklistItem[],
@@ -695,8 +747,11 @@ export function planningRouter(ctx: AppContext): Router {
   });
 
   router.post('/interventions', (req: Request, res: Response) => {
+    const rawBody = req.body as Record<string, unknown>;
+    const resolvedClientId = ensureClientFromEvent(ctx, rawBody);
+    const body = { ...rawBody, ...(resolvedClientId ? { client_id: String(resolvedClientId) } : {}) };
     const parsed = parseInterventionForm(
-      prepareBody(ctx, req.body as Record<string, unknown>),
+      prepareBody(ctx, body),
       timezone,
       ctx.sheetConfig.get(),
     );
@@ -720,7 +775,7 @@ export function planningRouter(ctx: AppContext): Router {
         intervention: null,
         values: parsed.values,
         errors,
-        returnTo: (req.body as Record<string, unknown>).return_to,
+        returnTo: rawBody.return_to,
         status: 422,
       });
       return;

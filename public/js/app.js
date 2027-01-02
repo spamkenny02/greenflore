@@ -24,6 +24,8 @@
     const list = root.querySelector('[data-autocomplete-list]');
     const summary = form.querySelector('[data-client-summary]');
     const addressInput = form.querySelector('input[name="address"]');
+    const phoneInput = form.querySelector('input[name="phone"]');
+    const emailInput = form.querySelector('input[name="email"]');
     if (!input || !hidden || !list) return;
 
     let clients = [];
@@ -85,6 +87,8 @@
         addressInput.value = addressFor(client);
         addressInput.dispatchEvent(new Event('input', { bubbles: true }));
       }
+      if (phoneInput) phoneInput.value = client.phone || '';
+      if (emailInput) emailInput.value = client.email || '';
       renderSummary(client);
       close();
     };
@@ -110,7 +114,7 @@
       if (options.length === 0) {
         const empty = document.createElement('li');
         empty.className = 'autocomplete__empty';
-        empty.textContent = 'Aucun client trouvé';
+        empty.textContent = 'Aucun client trouvé — nouveau client';
         list.appendChild(empty);
       } else {
         options.forEach((client, index) => {
@@ -154,7 +158,7 @@
     });
 
     input.addEventListener('focus', () => {
-      if (!hidden.value) open();
+      open();
     });
 
     input.addEventListener('keydown', (event) => {
@@ -771,8 +775,8 @@
           view === 'bon'
             ? "Bon d'intervention"
             : selectedInterventionId
-              ? 'Modifier l’intervention'
-              : 'Nouvelle intervention';
+              ? 'Modifier l’évènement'
+              : 'Nouvel évènement';
         dialogBody.innerHTML = '<p class="hint">Chargement…</p>';
         try {
           const url = selectedInterventionId

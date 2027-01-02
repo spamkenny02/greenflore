@@ -2781,3 +2781,4 @@ form[data-client-form] .address-suggestions,
   width: min(380px, calc(100% + 20px));
   z-index: 40;
 }
+.intervention-modal__form .modal-fields .field--span2 { grid-column: span 2; }

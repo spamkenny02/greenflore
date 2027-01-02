@@ -472,6 +472,8 @@ export interface InterventionFormValues {
   assignedEmployeeId: string;
   objective: string;
   notes: string;
+  phone?: string;
+  email?: string;
 }
 
 export function emptyInterventionForm(defaults: {
@@ -665,6 +667,10 @@ export function parseInterventionForm(
       .map((part) => part.trim())
       .filter(Boolean),
   ].join(', ');
+
+  // Téléphone / e-mail du client (saisie libre ou préremplis par l'autocomplétion).
+  values.phone = text(body, 'phone');
+  values.email = text(body, 'email');
 
   const parsed = interventionInputSchema.safeParse({
     clientId,
