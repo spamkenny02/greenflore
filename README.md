@@ -366,6 +366,7 @@ Enfin, la section **Utilisateurs & droits** contrôle les accès :
 - **Lecteur** : consultation seule ;
 - une case **Envoi client** autorise en plus l'envoi de la fiche par e-mail ;
 - une case **Compte rendu** donne accès au menu « Compte rendu » (assistant de visite des espaces verts), indépendamment du rôle.
+- la fiche collaborateur permet d'activer **« Dupliquer les évènements dans Google Agenda »** et de **choisir l'agenda Google de destination** (saisie libre ou agendas déclarés dans `calendar.googleCalendars`) ; un bouton « Ajouter l'abonnement dans Google Agenda » abonne cet agenda au flux ICS personnel `/planning/feed/employee/:id/:feedToken`, synchronisant en continu les évènements du collaborateur avec la plateforme (nécessite `calendar.feedToken`).
 - la section **Champs obligatoires · Formulaire client** permet de cocher, pour chaque type de client, les champs exigés à la saisie (affichés en orange et validés côté serveur).
 - la fiche collaborateur permet de choisir si le collaborateur apparaît dans la rubrique **« Intervenants »** des bons d'intervention (`show_on_report`) ; dans ce cas seul le **prénom** est affiché, avec la **première lettre du nom** en cas de doublon de prénom (ex. `Marie D.`, `Marie P.`), et la case **« Autre »** reste toujours disponible.
 
@@ -405,7 +406,7 @@ src/
   validation.ts       schémas Zod de toutes les entrées
   errors.ts           AppError et conversion des messages
   logger.ts           journalisation horodatée
-  db/database.ts      connexion SQLite (WAL) et migrations 001 → 017
+  db/database.ts      connexion SQLite (WAL) et migrations 001 → 018
   repositories/
     client-repository.ts, client-contact-repository.ts, intervention-repository.ts,
     intervention-photo-repository.ts, employee-repository.ts, vehicle-repository.ts,
@@ -565,6 +566,7 @@ Cette section est destinée à un nouveau développeur ou à un LLM reprenant le
 | 015 | `employees.photo` (nom du fichier de vignette dans `data/uploads`) |
 | 016 | Reconstruction de `employees` : `tone` étendu à `0..19` (20 couleurs, sélecteur en ronds colorés) |
 | 017 | `employees.show_on_report` (affichage du collaborateur dans les intervenants des bons) |
+| 018 | `employees.google_calendar_id`, `employees.google_calendar_sync` (duplication/synchronisation Google Agenda par collaborateur) |
 
 **Conventions de stockage** : montants en **centimes**, durées en **minutes**, dates en ISO `AAAA-MM-JJ`, instants en ISO UTC (`DateTime.toUTC().toISO()`), horaires locaux `HH:mm` au quart d'heure, signatures en data URLs, coordonnées JSON dans `app_settings` et `custom_fields`. `reference` (n° client) n'est **pas unique** (le CSV historique contient deux n° 11).
 
@@ -632,7 +634,7 @@ docker compose logs -f
 curl http://127.0.0.1:3001/health
 ```
 
-**Migration d'une installation existante** : arrêter (`docker compose stop field`), sauvegarder `data/` + `config/app.yaml`, `docker compose up -d --build` (les migrations 001→017 s'appliquent au démarrage), vérifier les logs et `/health`. Pour restaurer sur une autre machine, le clone apporte déjà `data/5customs-field.sqlite` ; copier en plus `data/uploads/` (photos), `data/imports/` si besoin et `config/app.yaml` (jamais versionné). Pour publier une nouvelle version de la base : `docker compose stop field`, `npm run backup-db`, `git add data/5customs-field.sqlite && git commit && git push`, `docker compose start field`.
+**Migration d'une installation existante** : arrêter (`docker compose stop field`), sauvegarder `data/` + `config/app.yaml`, `docker compose up -d --build` (les migrations 001→018 s'appliquent au démarrage), vérifier les logs et `/health`. Pour restaurer sur une autre machine, le clone apporte déjà `data/5customs-field.sqlite` ; copier en plus `data/uploads/` (photos), `data/imports/` si besoin et `config/app.yaml` (jamais versionné). Pour publier une nouvelle version de la base : `docker compose stop field`, `npm run backup-db`, `git add data/5customs-field.sqlite && git commit && git push`, `docker compose start field`.
 
 ## 7. Vérification et recette
 

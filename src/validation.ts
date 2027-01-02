@@ -175,6 +175,8 @@ export const employeeInputSchema = z.object({
   managerId: z.number().int().positive().nullable(),
   userId: z.number().int().positive().nullable(),
   showOnReport: z.boolean(),
+  googleCalendarId: nullableText(190),
+  googleCalendarSync: z.boolean(),
   canSchedule: z.boolean(),
   canFillReport: z.boolean(),
   canSendClientEmail: z.boolean(),

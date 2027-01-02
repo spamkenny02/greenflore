@@ -21,6 +21,8 @@ function employee(first: string, last: string, overrides: Partial<Employee> = {}
     user_id: null,
     photo: null,
     show_on_report: true,
+    google_calendar_id: null,
+    google_calendar_sync: false,
     can_schedule: false,
     can_fill_report: true,
     can_send_client_email: false,

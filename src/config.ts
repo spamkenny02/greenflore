@@ -40,9 +40,15 @@ const authSectionSchema = z.object({
   sessionSecret: z.string().optional(),
 });
 
+const googleCalendarSchema = z.object({
+  id: z.string().trim().min(1),
+  label: z.string().trim().min(1),
+});
+
 const calendarSectionSchema = z.object({
   uidDomain: z.string().trim().min(1).default('greenflore.local'),
   defaultDurationMin: z.number().int().min(15).max(1440).default(60),
+  googleCalendars: z.array(googleCalendarSchema).default([]),
   // Jeton du flux ICS public : vide = flux désactivé.
   feedToken: z.preprocess(
     (value) => (typeof value === 'string' && value.trim() === '' ? undefined : value),
@@ -100,6 +106,7 @@ export interface AppConfig {
   trustProxy: boolean;
   calendarUidDomain: string;
   defaultDurationMin: number;
+  googleCalendars: Array<{ id: string; label: string }>;
   calendarFeedToken: string | null;
   company: {
     address: string;
@@ -226,6 +233,7 @@ export function loadConfig(): AppConfig {
     trustProxy: ['1', 'true'].includes((envValue('TRUST_PROXY') ?? '').toLowerCase()),
     calendarUidDomain: calendar.uidDomain,
     defaultDurationMin: calendar.defaultDurationMin,
+    googleCalendars: calendar.googleCalendars,
     calendarFeedToken,
     company,
     mail,

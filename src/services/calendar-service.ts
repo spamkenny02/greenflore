@@ -96,6 +96,15 @@ export function buildIcs(interventions: Intervention[], options: IcsOptions): st
   return `${lines.map(foldIcsLine).join('\r\n')}\r\n`;
 }
 
+/** Lien d'abonnement Google Agenda au flux ICS d'un collaborateur (synchronisation continue). */
+export function googleCalendarSubscriptionUrl(
+  calendarId: string,
+  feedUrl: string,
+): string {
+  const params = new URLSearchParams({ cid: calendarId, ctz: 'Europe/Paris' });
+  return `https://calendar.google.com/calendar/u/0/r/settings/addbyurl?${params.toString()}&title=${encodeURIComponent('Greenflore · ' + calendarId)}&url=${encodeURIComponent(feedUrl)}`;
+}
+
 /** Lien « Ajouter à Google Agenda » prérempli (sans OAuth). */
 export function googleCalendarUrl(item: Intervention): string {
   const start = icsStamp(item.scheduled_at);

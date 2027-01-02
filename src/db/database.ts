@@ -395,6 +395,11 @@ export const MIGRATIONS: string[] = [
   `
   ALTER TABLE employees ADD COLUMN show_on_report INTEGER NOT NULL DEFAULT 1;
   `,
+  // 018 : synchronisation Google Agenda par collaborateur.
+  `
+  ALTER TABLE employees ADD COLUMN google_calendar_id TEXT;
+  ALTER TABLE employees ADD COLUMN google_calendar_sync INTEGER NOT NULL DEFAULT 0;
+  `,
 ];
 
 export type Database = DatabaseSync;

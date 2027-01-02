@@ -754,6 +754,8 @@ export interface EmployeeFormValues {
   managerId: string;
   userId: string;
   showOnReport: boolean;
+  googleCalendarId: string;
+  googleCalendarSync: boolean;
   canSchedule: boolean;
   canFillReport: boolean;
   canSendClientEmail: boolean;
@@ -775,6 +777,8 @@ export function emptyEmployeeForm(): EmployeeFormValues {
     managerId: '',
     userId: '',
     showOnReport: true,
+    googleCalendarId: '',
+    googleCalendarSync: false,
     canSchedule: false,
     canFillReport: true,
     canSendClientEmail: false,
@@ -797,6 +801,8 @@ export function employeeFormValues(employee: Employee): EmployeeFormValues {
     managerId: employee.manager_id ? String(employee.manager_id) : '',
     userId: employee.user_id ? String(employee.user_id) : '',
     showOnReport: employee.show_on_report,
+    googleCalendarId: employee.google_calendar_id ?? '',
+    googleCalendarSync: employee.google_calendar_sync,
     canSchedule: employee.can_schedule,
     canFillReport: employee.can_fill_report,
     canSendClientEmail: employee.can_send_client_email,
@@ -823,6 +829,8 @@ export function parseEmployeeForm(
     managerId: text(body, 'manager_id'),
     userId: text(body, 'user_id'),
     showOnReport: bool(body, 'show_on_report'),
+    googleCalendarId: text(body, 'google_calendar_id'),
+    googleCalendarSync: bool(body, 'google_calendar_sync'),
     canSchedule: bool(body, 'can_schedule'),
     canFillReport: bool(body, 'can_fill_report'),
     canSendClientEmail: bool(body, 'can_send_client_email'),
@@ -853,6 +861,8 @@ export function parseEmployeeForm(
     managerId,
     userId,
     showOnReport: values.showOnReport,
+    googleCalendarId: values.googleCalendarId || null,
+    googleCalendarSync: values.googleCalendarSync,
     canSchedule: values.canSchedule,
     canFillReport: values.canFillReport,
     canSendClientEmail: values.canSendClientEmail,
@@ -878,6 +888,8 @@ export function parseEmployeeForm(
       managerId: parsed.data.managerId,
       userId: parsed.data.userId,
       showOnReport: parsed.data.showOnReport,
+      googleCalendarId: parsed.data.googleCalendarId ?? null,
+      googleCalendarSync: parsed.data.googleCalendarSync,
       canSchedule: parsed.data.canSchedule,
       canFillReport: parsed.data.canFillReport,
       canSendClientEmail: parsed.data.canSendClientEmail,

@@ -13,9 +13,11 @@ interface EmployeeRow
     | 'can_send_client_email'
     | 'can_drive'
     | 'show_on_report'
+    | 'google_calendar_sync'
     | 'manager_name'
   > {
   show_on_report: number;
+  google_calendar_sync: number;
   active: number;
   license_categories: string;
   can_schedule: number;
@@ -46,6 +48,7 @@ function mapRow(row: EmployeeRow): Employee {
     can_fill_report: row.can_fill_report === 1,
     can_send_client_email: row.can_send_client_email === 1,
     show_on_report: row.show_on_report === 1,
+    google_calendar_sync: row.google_calendar_sync === 1,
     can_drive: row.can_drive === 1,
     manager_name: row.manager_name ?? null,
   };
@@ -101,9 +104,10 @@ export class EmployeeRepository {
         `INSERT INTO employees
            (name, first_name, last_name, tone, active, license_categories, license_number,
             email_pro, email_personal, function, function_other, manager_id, user_id,
-            show_on_report, can_schedule, can_fill_report, can_send_client_email, can_drive,
+            show_on_report, google_calendar_id, google_calendar_sync,
+            can_schedule, can_fill_report, can_send_client_email, can_drive,
             created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .run(
         displayName(input),
@@ -120,6 +124,8 @@ export class EmployeeRepository {
         input.managerId,
         input.userId,
         input.showOnReport === false ? 0 : 1,
+        input.googleCalendarId || null,
+        input.googleCalendarSync ? 1 : 0,
         input.canSchedule ? 1 : 0,
         input.canFillReport ? 1 : 0,
         input.canSendClientEmail ? 1 : 0,
@@ -138,6 +144,7 @@ export class EmployeeRepository {
            name = ?, first_name = ?, last_name = ?, tone = ?, active = ?,
            license_categories = ?, license_number = ?, email_pro = ?, email_personal = ?,
            function = ?, function_other = ?, manager_id = ?, user_id = ?, show_on_report = ?,
+           google_calendar_id = ?, google_calendar_sync = ?,
            can_schedule = ?, can_fill_report = ?, can_send_client_email = ?, can_drive = ?,
            updated_at = ?
          WHERE id = ?`,
@@ -157,6 +164,8 @@ export class EmployeeRepository {
         input.managerId,
         input.userId,
         input.showOnReport === false ? 0 : 1,
+        input.googleCalendarId || null,
+        input.googleCalendarSync ? 1 : 0,
         input.canSchedule ? 1 : 0,
         input.canFillReport ? 1 : 0,
         input.canSendClientEmail ? 1 : 0,

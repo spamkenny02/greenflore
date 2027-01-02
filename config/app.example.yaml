@@ -35,6 +35,12 @@ calendar:
   uidDomain: "greenflore.local"
   # Durée par défaut d'une intervention (en minutes).
   defaultDurationMin: 60
+  # Agendas Google proposés dans la fiche collaborateur pour la duplication.
+  googleCalendars:
+    - id: "greenflore.fr_equipe@group.calendar.google.com"
+      label: "Équipe Greenflore"
+    - id: "julien.martin@greenflore.fr"
+      label: "Julien Martin"
   # Jeton du flux ICS public, pour l'abonnement Google Agenda.
   # Génère-le avec : openssl rand -hex 24
   # Laisse vide pour désactiver le flux public (le téléchargement

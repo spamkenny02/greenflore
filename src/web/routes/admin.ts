@@ -3,7 +3,9 @@ import multer from 'multer';
 import type { AppContext } from '../../context.js';
 import { errorMessage } from '../../errors.js';
 import { logger } from '../../logger.js';
+import { googleCalendarSubscriptionUrl } from '../../services/calendar-service.js';
 import { CLIENT_FORM_FIELDS } from '../../services/client-fields-service.js';
+import { publicUrl } from '../../config.js';
 import { ALLOWED_IMAGE_TYPES } from '../../services/photo-storage.js';
 import type { Employee, UserRole } from '../../types.js';
 import { CLIENT_KINDS } from '../../util/client-kind.js';
@@ -227,6 +229,17 @@ export function adminRouter(ctx: AppContext): Router {
         .list()
         .filter((candidate) => candidate.id !== options.employee?.id),
       users: ctx.users.list(),
+      googleCalendars: [
+        ...ctx.config.googleCalendars.map((c) => ({ id: c.id, label: c.label })),
+        ...(options.employee?.google_calendar_id &&
+        !ctx.config.googleCalendars.some((c) => c.id === options.employee!.google_calendar_id)
+          ? [{ id: options.employee.google_calendar_id, label: options.employee.google_calendar_id }]
+          : []),
+      ],
+      feedToken: ctx.config.calendarFeedToken,
+      publicUrl,
+      googleCalendarSubscribeUrl: (calendarId: string, feedUrl: string) =>
+        googleCalendarSubscriptionUrl(calendarId, feedUrl),
       mailConfigured: ctx.mail.isConfigured(),
     });
   };

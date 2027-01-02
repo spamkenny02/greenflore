@@ -108,6 +108,36 @@
         </span>
       </label>
 
+      <label class="field field--span2 checkbox">
+        <input type="checkbox" name="google_calendar_sync" <%= values.googleCalendarSync ? 'checked' : '' %>>
+        <span>
+          <strong>Dupliquer les évènements dans Google Agenda</strong>
+          <small>Choisir l'agenda Google de destination ci-dessous.</small>
+        </span>
+      </label>
+
+      <label class="field field--span2">
+        <span class="field__label">Agenda Google de destination</span>
+        <input type="text" name="google_calendar_id" value="<%= values.googleCalendarId %>" maxlength="190" list="google-calendar-options" placeholder="Adresse e-mail de l'agenda ou identifiant Google">
+        <datalist id="google-calendar-options">
+          <% for (const calendar of googleCalendars) { %>
+            <option value="<%= calendar.id %>"><%= calendar.label %></option>
+          <% } %>
+        </datalist>
+        <span class="field__hint">Saisis l'identifiant / e-mail de l'agenda Google ; les agendas déclarés dans <code>calendar.googleCalendars</code> sont proposés.</span>
+      </label>
+
+      <% if (mode === 'edit' && employee && employee.google_calendar_sync && employee.google_calendar_id && feedToken) { %>
+        <div class="field field--span2">
+          <span class="field__label">Synchronisation Google Agenda</span>
+          <p class="hint">
+            Abonne l'agenda « <%= employee.google_calendar_id %> » au flux de ce collaborateur pour recevoir automatiquement ses évènements de la plateforme :
+          </p>
+          <p class="hint"><code><%= publicUrl(`/planning/feed/employee/${employee.id}/${feedToken}`) %></code></p>
+          <a class="btn btn--ghost btn--sm" href="<%= googleCalendarSubscribeUrl(employee.google_calendar_id, publicUrl(`/planning/feed/employee/${employee.id}/${feedToken}`)) %>" target="_blank" rel="noopener">Ajouter l'abonnement dans Google Agenda</a>
+        </div>
+      <% } %>
+
       <label class="field checkbox">
         <input type="checkbox" name="active" <%= values.active ? 'checked' : '' %>>
         <span>

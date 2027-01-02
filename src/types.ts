@@ -195,6 +195,8 @@ export interface Employee {
   user_username?: string | null;
   photo: string | null;
   show_on_report: boolean;
+  google_calendar_id: string | null;
+  google_calendar_sync: boolean;
   can_schedule: boolean;
   can_fill_report: boolean;
   can_send_client_email: boolean;
@@ -217,6 +219,8 @@ export interface EmployeeInput {
   managerId: number | null;
   userId: number | null;
   showOnReport?: boolean;
+  googleCalendarId?: string | null;
+  googleCalendarSync?: boolean;
   canSchedule: boolean;
   canFillReport: boolean;
   canSendClientEmail: boolean;
