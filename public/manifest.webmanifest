@@ -1,0 +1,12 @@
+{
+  "name": "Greenflore · Interventions",
+  "short_name": "Greenflore",
+  "description": "Gestion des clients, du planning et des interventions Greenflore",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f2f7ec",
+  "theme_color": "#2f8f46",
+  "icons": [
+    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

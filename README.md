@@ -62,6 +62,7 @@ Le projet est une **application complète et fonctionnelle** : authentification,
 - **YAML** pour la configuration
 - **ExcelJS** pour l'import/export XLSX, **Multer** pour l'upload
 - **Docker / Docker Compose**
+- **Mobile & tablette** : interface responsive (barre de navigation à icônes + libellés, cibles tactiles ≥ 40 px, formulaires en colonne unique sur téléphone, modales plein écran, agenda semaine figé avec défilement tactile, `manifest.webmanifest` pour l'ajout à l'écran d'accueil)
 
 ---
 

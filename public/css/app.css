@@ -2830,3 +2830,81 @@ form[data-client-form] .address-suggestions,
   cursor: pointer;
 }
 .title-options li:hover { background: var(--lime-soft); }
+
+/* ==========================================================================
+   Mobile (téléphone) & tablette : ergonomie tactile, lisibilité, débordements
+   ========================================================================== */
+
+html { -webkit-text-size-adjust: 100%; }
+body { overscroll-behavior-y: none; }
+button, a, input, select, textarea, .nav__item, .icon-btn { -webkit-tap-highlight-color: transparent; }
+button, select, .nav__item { touch-action: manipulation; }
+
+/* Cibles tactiles confortables (≥ 44 px) */
+@media (max-width: 900px) {
+  .btn, .btn--xs, .btn--sm { min-height: 40px; }
+  .icon-btn { min-width: 40px; min-height: 40px; }
+  .nav__item { min-height: 44px; }
+  .sidebar { padding-left: max(14px, env(safe-area-inset-left)); padding-right: max(14px, env(safe-area-inset-right)); }
+  .main { padding-left: max(14px, env(safe-area-inset-left)); padding-right: max(14px, env(safe-area-inset-right)); }
+  .panel { padding: 16px; }
+  .page-head { flex-direction: column; gap: 12px; }
+  .page-head h1 { font-size: 24px; }
+  .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .form-actions { flex-wrap: wrap; }
+  .form-actions .btn { flex: 1 1 auto; }
+  .intervention-dialog,
+  .slot-dialog,
+  .list-dialog {
+    width: calc(100vw - 16px);
+    max-height: calc(100dvh - 24px);
+    margin: auto;
+  }
+  .intervention-dialog__body { max-height: calc(100dvh - 90px); }
+}
+
+@media (max-width: 640px) {
+  .shell { grid-template-columns: minmax(0, 1fr); }
+  .sidebar { gap: 10px; }
+  .nav { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  .nav__item { flex-direction: column; gap: 3px; padding: 7px 4px; font-size: 10px; }
+  .nav__item span { display: block; font-size: 10px; }
+  .nav__item svg { width: 20px; height: 20px; }
+  .sidebar__cta { width: 100%; justify-content: center; }
+  .page-head h1 { font-size: 21px; }
+  .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .form-grid, .contact-card__row--name, .contact-card__row--coords,
+  .client-subform .form-grid, .modal-fields { grid-template-columns: minmax(0, 1fr); }
+  .field--span2 { grid-column: span 1; }
+  .client-name-row, .required-fields-grid { grid-template-columns: minmax(0, 1fr); }
+  .planning-toolbar { flex-wrap: wrap; }
+  .week-view { max-height: calc(100dvh - 230px); }
+  .week-grid { min-width: 760px; }
+  .week-grid__head { position: sticky; top: 0; }
+  .week-view__scroll { overflow: auto; -webkit-overflow-scrolling: touch; }
+  .week-event { min-height: 44px; }
+  .week-event__title { font-size: 12px; }
+  .week-slot-menu { width: 26px; height: 26px; }
+  .slot-popover {
+    position: fixed;
+    left: 50% !important;
+    top: auto !important;
+    bottom: max(16px, env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+  }
+  .agenda__item { flex-wrap: wrap; }
+  .agenda__actions { width: 100%; justify-content: flex-end; }
+  .employee-row__actions { width: 100%; justify-content: flex-end; }
+  .autocomplete__list, .address-suggestions, .title-options { max-width: 100%; }
+}
+
+/* Tablette : navigation en barre d'icônes + libellés */
+@media (min-width: 641px) and (max-width: 1024px) {
+  .shell { grid-template-columns: minmax(0, 1fr); }
+  .sidebar { position: static; height: auto; flex-direction: row; flex-wrap: wrap; align-items: center; }
+  .nav { flex: 1 1 100%; flex-direction: row; flex-wrap: wrap; }
+  .nav__item span { display: block; }
+  .sidebar__spacer, .config-card, .logout-form { display: none; }
+  .sidebar__cta { margin-left: auto; }
+  .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
