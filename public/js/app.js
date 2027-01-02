@@ -638,13 +638,19 @@
     }
 
     const titleInput = form.querySelector('input[name="title"]');
+    const titleWrap = form.querySelector('.modal-title-wrap');
     const titleChips = [...form.querySelectorAll('[data-title-choice]')];
     const syncTitleChips = () => {
       for (const chip of titleChips) {
         chip.classList.toggle('is-on', chip.dataset.titleChoice === titleInput.value.trim());
       }
     };
+    titleInput.addEventListener('focus', () => titleWrap?.classList.add('is-focused'));
+    titleInput.addEventListener('blur', () =>
+      setTimeout(() => titleWrap?.classList.remove('is-focused'), 180),
+    );
     for (const chip of titleChips) {
+      chip.addEventListener('mousedown', (event) => event.preventDefault());
       chip.addEventListener('click', () => {
         titleInput.value = titleInput.value.trim() === chip.dataset.titleChoice
           ? ''

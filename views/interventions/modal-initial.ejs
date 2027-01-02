@@ -16,7 +16,13 @@
 
   <div class="modal-title-wrap">
     <div class="title-choices" role="group" aria-label="Titre de l'évènement">
-      <% const PRESET_TITLES = ['Premier rendez-vous', "Intervention d'entretien"]; %>
+      <% const PRESET_TITLES = [
+        'Premier rendez-vous',
+        "Intervention d'entretien programmé",
+        "Intervention d'entretien confirmé",
+        'Intervention programmé',
+        'Intervention confirmé',
+      ]; %>
       <% for (const preset of PRESET_TITLES) { %>
         <button
           type="button"

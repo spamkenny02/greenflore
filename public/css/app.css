@@ -2801,6 +2801,7 @@ form[data-client-form] .address-suggestions,
   gap: 6px;
   margin-bottom: 8px;
 }
+.modal-title-wrap:not(.is-focused) .title-choices { display: none; }
 .title-chip {
   padding: 5px 11px;
   border: 1px solid var(--line-strong);
