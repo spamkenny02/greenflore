@@ -100,6 +100,14 @@
         <% if (errors.tone) { %><span class="field__error"><%= errors.tone %></span><% } %>
       </div>
 
+      <label class="field checkbox field--span2">
+        <input type="checkbox" name="show_on_report" <%= values.showOnReport ? 'checked' : '' %>>
+        <span>
+          <strong>Afficher sur les bons d'intervention</strong>
+          <small>Le prénom (avec initiale du nom en cas de doublon) apparaît dans la rubrique « Intervenants ». « Autre » reste toujours disponible.</small>
+        </span>
+      </label>
+
       <label class="field checkbox">
         <input type="checkbox" name="active" <%= values.active ? 'checked' : '' %>>
         <span>

@@ -12,6 +12,7 @@ import type {
   InterventionInput,
   InterventionStatus,
   PlanningBlock,
+  Employee,
 } from '../../types.js';
 import {
   addMinutes,
@@ -156,6 +157,24 @@ function buildClientMail(
   };
 }
 
+/** Prénom seul ; initiale du nom si deux collaborateurs partagent le même prénom. */
+export function reportWorkerOptions(employees: Employee[]): string[] {
+  const active = employees.filter((employee) => employee.active && employee.show_on_report);
+  const firstNameCounts = new Map<string, number>();
+  for (const employee of active) {
+    const first = (employee.first_name || employee.name).trim();
+    const key = first.toLowerCase();
+    firstNameCounts.set(key, (firstNameCounts.get(key) ?? 0) + 1);
+  }
+  return active.map((employee) => {
+    const first = (employee.first_name || employee.name).trim();
+    const initial = (employee.last_name || '').trim().charAt(0).toUpperCase();
+    return firstNameCounts.get(first.toLowerCase())! > 1 && initial
+      ? `${first} ${initial}.`
+      : first;
+  });
+}
+
 function renderInterventionForm(
   res: Response,
   ctx: AppContext,
@@ -180,6 +199,7 @@ function renderInterventionForm(
     mode: options.mode,
     intervention: options.intervention,
     values: options.values,
+    workerOptions: reportWorkerOptions(ctx.employees.list()),
     errors: options.errors ?? {},
     fromModal: Boolean(options.partial),
     returnTo: options.returnTo,

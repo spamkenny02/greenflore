@@ -9,7 +9,7 @@ import { visitReportStateSchema } from '../src/validation.js';
 
 test('migrations 013-014 : comptes rendus de visite et champs clients par type', () => {
   const db = openDatabase(':memory:');
-  assert.equal((db.prepare('PRAGMA user_version').get() as { user_version: number }).user_version, 16);
+  assert.equal((db.prepare('PRAGMA user_version').get() as { user_version: number }).user_version, 17);
 
   const users = new UserRepository(db);
   const admin = users.ensureAdmin('admin', hashPassword('secret123'));

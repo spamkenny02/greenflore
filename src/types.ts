@@ -194,6 +194,7 @@ export interface Employee {
   user_id: number | null;
   user_username?: string | null;
   photo: string | null;
+  show_on_report: boolean;
   can_schedule: boolean;
   can_fill_report: boolean;
   can_send_client_email: boolean;
@@ -215,6 +216,7 @@ export interface EmployeeInput {
   functionOther: string | null;
   managerId: number | null;
   userId: number | null;
+  showOnReport?: boolean;
   canSchedule: boolean;
   canFillReport: boolean;
   canSendClientEmail: boolean;

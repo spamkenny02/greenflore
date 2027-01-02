@@ -391,6 +391,10 @@ export const MIGRATIONS: string[] = [
   CREATE UNIQUE INDEX IF NOT EXISTS idx_employees_user
     ON employees(user_id) WHERE user_id IS NOT NULL;
   `,
+  // 017 : affichage ou non du collaborateur dans les bons d'intervention.
+  `
+  ALTER TABLE employees ADD COLUMN show_on_report INTEGER NOT NULL DEFAULT 1;
+  `,
 ];
 
 export type Database = DatabaseSync;

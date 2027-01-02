@@ -174,6 +174,7 @@ export const employeeInputSchema = z.object({
   functionOther: nullableText(80),
   managerId: z.number().int().positive().nullable(),
   userId: z.number().int().positive().nullable(),
+  showOnReport: z.boolean(),
   canSchedule: z.boolean(),
   canFillReport: z.boolean(),
   canSendClientEmail: z.boolean(),

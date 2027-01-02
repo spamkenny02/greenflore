@@ -747,6 +747,7 @@ export interface EmployeeFormValues {
   functionOther: string;
   managerId: string;
   userId: string;
+  showOnReport: boolean;
   canSchedule: boolean;
   canFillReport: boolean;
   canSendClientEmail: boolean;
@@ -767,6 +768,7 @@ export function emptyEmployeeForm(): EmployeeFormValues {
     functionOther: '',
     managerId: '',
     userId: '',
+    showOnReport: true,
     canSchedule: false,
     canFillReport: true,
     canSendClientEmail: false,
@@ -788,6 +790,7 @@ export function employeeFormValues(employee: Employee): EmployeeFormValues {
     functionOther: employee.function_other ?? '',
     managerId: employee.manager_id ? String(employee.manager_id) : '',
     userId: employee.user_id ? String(employee.user_id) : '',
+    showOnReport: employee.show_on_report,
     canSchedule: employee.can_schedule,
     canFillReport: employee.can_fill_report,
     canSendClientEmail: employee.can_send_client_email,
@@ -813,6 +816,7 @@ export function parseEmployeeForm(
     functionOther: text(body, 'function_other'),
     managerId: text(body, 'manager_id'),
     userId: text(body, 'user_id'),
+    showOnReport: body.show_on_report !== 'off' && body.show_on_report !== false,
     canSchedule: bool(body, 'can_schedule'),
     canFillReport: bool(body, 'can_fill_report'),
     canSendClientEmail: bool(body, 'can_send_client_email'),
@@ -842,6 +846,7 @@ export function parseEmployeeForm(
     functionOther: values.functionOther || null,
     managerId,
     userId,
+    showOnReport: values.showOnReport,
     canSchedule: values.canSchedule,
     canFillReport: values.canFillReport,
     canSendClientEmail: values.canSendClientEmail,
@@ -866,6 +871,7 @@ export function parseEmployeeForm(
       functionOther: parsed.data.functionOther ?? null,
       managerId: parsed.data.managerId,
       userId: parsed.data.userId,
+      showOnReport: parsed.data.showOnReport,
       canSchedule: parsed.data.canSchedule,
       canFillReport: parsed.data.canFillReport,
       canSendClientEmail: parsed.data.canSendClientEmail,

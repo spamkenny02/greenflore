@@ -133,13 +133,12 @@
 
       <div class="field field--span2">
         <span class="field__label">Intervenants</span>
-        <% const activeEmployees = employees.filter((employee) => employee.active); %>
-        <% if (activeEmployees.length > 0) { %>
+        <% if (workerOptions.length > 0) { %>
           <div class="work-types">
-            <% for (const employee of activeEmployees) { %>
+            <% for (const option of workerOptions) { %>
               <label class="checkbox-line">
-                <input type="checkbox" name="workers" value="<%= employee.name %>" <%= values.workers.some((worker) => worker.toLowerCase() === employee.name.toLowerCase()) ? 'checked' : '' %>>
-                <%= employee.name %>
+                <input type="checkbox" name="workers" value="<%= option %>" <%= values.workers.some((worker) => worker.toLowerCase() === option.toLowerCase()) ? 'checked' : '' %>>
+                <%= option %>
               </label>
             <% } %>
           </div>
